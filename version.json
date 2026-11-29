@@ -1,5 +1,5 @@
 {
-  "version": "4.7.26-arena",
+  "version": "4.7.27-arena",
   "released": "2026-11-29",
-  "notes": "Updated outlet standings, crown podium, player highlights and notification limits."
+  "notes": "Responsive single-winner outlet podium and consistent crown eligibility."
 }

@@ -889,19 +889,21 @@ body #bt-spark-root .arena-contact-dialog p{color:#5c4943;font-size:14px;line-he
 .arena-contact-links a{display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px;border-radius:10px;background:#f4e9de;color:#403028;font:700 clamp(12px,3.4vw,14px)/1.1 Arial,sans-serif;text-decoration:none;white-space:nowrap}
 .arena-contact-links a:last-child{color:#15563f;background:#e3f3e9}
 .arena-contact-links svg{width:19px;height:19px;flex:none;fill:currentColor}
-body #bt-spark-root.arena-leaderboard-layout .pg-podium.arena-crown-podium{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:clamp(12px,3vw,24px)!important}
-body #bt-spark-root .pg-podium.arena-crown-podium>.pg-podium-item{width:clamp(84px,24vw,145px)!important;aspect-ratio:1;min-height:0!important;height:auto!important;align-self:center!important;flex:none}
-body #bt-spark-root .arena-crown-podium .pg-podium-item>div{font-size:clamp(54px,15vw,94px)!important;line-height:1}
-.arena-crown-copy{font-size:clamp(32px,6vw,46px);display:grid;align-content:center;gap:4px;min-width:0}
-body #bt-spark-root .arena-crown-copy .arena-crown-label{font-size:1em;text-align:left;margin:0}
-.arena-crown-copy strong{font-size:.6em}.arena-crown-copy small{font-size:max(10px,.25em)}
+#bt-spark-root .arena-outlet-winner{display:grid;grid-template-columns:min(29%,132px) minmax(0,1fr);align-items:center;gap:clamp(10px,2vw,20px);margin:12px 0;flex:none;cursor:pointer;container-type:inline-size}
+#bt-spark-root .arena-outlet-winner[hidden]{display:none}
+.arena-outlet-medal{aspect-ratio:1;display:grid;place-items:center;border:2px solid #ffd45b;border-radius:15px}
+.arena-outlet-medal>span{display:block;font-size:clamp(42px,21cqi,98px);line-height:1}
+.arena-crown-copy{display:grid;gap:.18em;min-width:0;text-align:left;font-size:clamp(16px,6.8cqi,44px);line-height:1.18}
+.arena-crown-copy strong{font-size:1em;color:#fff2b8;white-space:nowrap}
+.arena-crown-copy span{font-size:.6em;font-weight:750;color:#fff5ec;overflow-wrap:anywhere}
+.arena-crown-copy small{font-size:max(10px,.25em);font-weight:700;color:#ead5ab}
 body #bt-spark-root.arena-profile-mode .arena-level-wrap{background:transparent!important;border:0!important;box-shadow:none!important}
 body #bt-spark-root.arena-profile-mode .arena-level-badge{height:28.5px!important}
 #bt-spark-root .arena-profile-link::before{content:'';display:inline-block;background:#ffcd57;width:1em;height:1em;vertical-align:middle;margin-right:.3em;mask:radial-gradient(circle at 50% 24%,black 22%,transparent 24%),radial-gradient(ellipse at 50% 100%,black 49%,transparent 51%)}
 #bt-spark-root .arena-accuracy-frame{outline:3px solid #ffcf63;outline-offset:2px;box-shadow:0 0 16px #f8bb57!important}
 #bt-spark-root .arena-gold-board{position:relative;overflow:hidden;border-color:#ffca58!important}
 @media(prefers-reduced-motion:no-preference){
- .arena-crown-podium .pg-podium-item>div{animation:crownMedalPulse 2s ease-in-out infinite}
+ .arena-outlet-medal>span{animation:crownMedalPulse 2s ease-in-out infinite}
  @keyframes crownMedalPulse{50%{transform:scale(1.12)}}
  #bt-spark-root .arena-gold-board::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(108deg,transparent 20%,#ffdf8c85 48%,transparent 66%);animation:arenaFirstSweep 2.7s ease-in-out infinite}
  #bt-spark-root .arena-accuracy-frame{animation:arenaFirstGlow 1.9s ease-in-out infinite}
