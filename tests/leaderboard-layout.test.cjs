@@ -90,7 +90,7 @@ assert.match(css,/prefers-reduced-motion:reduce/,'animation accessible');
 assert.match(src,/first.className='arena-first-rank'/,'first-place numeric badge');
 assert.ok(!nav.includes("#'+"),'celebration rank labels contain no number sign');
 assert.ok(!app.includes("'#'+"),'displayed ranks contain no number sign');
-const detailStart=app.indexOf('function playerDetails(uid){'),detailEnd=app.indexOf('function showRankMascot',detailStart);
+const detailStart=app.indexOf('function playerDetails(uid){'),detailEnd=app.indexOf('async function showRankMascot',detailStart);
 assert.ok(detailStart>=0&&detailEnd>detailStart);
 const detailSrc=app.slice(detailStart,detailEnd);
 assert.match(detailSrc,/className='arena-detail-actions'/);

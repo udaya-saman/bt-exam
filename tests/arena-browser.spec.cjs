@@ -522,3 +522,22 @@ test('Manage Users search and all three equal-width actions stay fixed during li
   await expect(page.locator('.pg-users-search')).toBeFocused();
  }
 });
+
+test('Rank mascot stays visible for three seconds after a slow image download',async({page})=>{
+ const code=require('node:fs').readFileSync('js/bt-spark.js','utf8');
+ const display=code.slice(code.indexOf('async function showRankMascot('),code.indexOf('function monthly()'));
+ await page.route('**/images/mascot/pizza-crown.png',async route=>{
+  await new Promise(resolve=>setTimeout(resolve,3500));await route.continue();
+ });
+ await page.goto('http://127.0.0.1:8765/index.html',{waitUntil:'load'});
+ await page.evaluate(source=>{
+  const show=new Function('let rankMoment=0;'+source+';return showRankMascot;')();
+  window.playArenaWin=()=>{};
+  return show(window.ArenaRankHistory.change(2,1));
+ },display);
+ const moment=page.locator('.arena-rank-moment');
+ await expect(moment).toBeVisible();
+ expect(await moment.locator('img').evaluate(image=>image.naturalWidth)).toBeGreaterThan(0);
+ await page.waitForTimeout(2400);await expect(moment).toBeVisible();
+ await expect(moment).toHaveCount(0,{timeout:1400});
+});
