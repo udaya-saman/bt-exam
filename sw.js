@@ -1,6 +1,6 @@
 /* BT Exam Prep — versioned offline shell; PNGs cached without altering image pixels. */
-const CACHE = 'bt-exam-board-v4720-20261127';
-const CORE = ["./images/flags/lk.png","./images/flags/england.png","./images/mascot/home-study.png","./images/mascot/home-questions.png","./study/content/si.json?v=4.7.20","./","./index.html","./manifest.json","./firebase-config.js","./js/bt-spark.js","./js/bt-rewards.js","./js/pizza-reference.js?v=4.7.18","./css/pizza-reference.css?v=3.9","./css/pizza-arena-v40.css?v=4.0.1","./css/player-card-v42.css?v=4.2.0","./js/account-profile-save.js?v=4.7.16","./study/lesson-player.css?v=4.7.20","./study/lesson-art.js?v=4.7.17","./study/lesson-player.js?v=4.7.20","./js/arena-navigation-ranks.js?v=4.7.17","./css/arena-polish-v43.css?v=4.7.20","./study/content/training.json?v=4.7.20","./study/content/values.json","./study/content/handbook.json","./js/assessment-practice.js?v=4.7.18","./css/assessment-practice.css?v=4.7.10","./assessments/si-part-1.json","./assessments/si-part-2.json","./assessments/si-part-3.json","./assessments/si-part-4.json","./assessments/proposed-answers.json","./css/questions-v477.css?v=4.7.19","./css/press-feedback-v477.css?v=4.7.16","./js/press-feedback-v477.js?v=4.7.7","./assessments/bt-oct-2025.json","./assessments/las-2025.json","./assessments/las-jan-2026.json","./css/pizza-game.css","./css/pizza-v34.css","./css/pizza-v36.css","./version.json","./images/arena/mascot-champion.png","./images/arena/atlas.png","./images/arena/chalk-food-v45.png","./images/arena/stat-points.png","./images/arena/stat-correct.png","./images/arena/stat-answered.png","./images/arena/leaderboard-trophy.png","./images/arena/header-bell.png","./images/arena/header-user.png","./images/arena/mascot-avatar.png","./images/default-avatar.png","./images/mascot/pizza-sync-paused.png","./images/mascot/pizza-sync-saving.png","./images/mascot/pizza-sync-saved.png","./images/mascot/pizza-timeout.png","./images/mascot/pizza-rank-down.png","./images/mascot/pizza-chasing-crown.png","./images/mascot/pizza-correct.png","./images/mascot/pizza-wrong.png","./images/mascot/pizza-timer.png","./icons/icon-192.png"];
+const CACHE = 'bt-exam-board-v4721-20261129';
+const CORE = ["./images/flags/lk.png","./images/flags/england.png","./images/mascot/home-study.png","./images/mascot/home-questions.png","./study/content/si.json?v=4.7.20","./","./index.html","./manifest.json","./firebase-config.js","./js/bt-spark.js","./js/bt-rewards.js","./js/pizza-reference.js?v=4.7.18","./css/pizza-reference.css?v=3.9","./css/pizza-arena-v40.css?v=4.0.1","./css/player-card-v42.css?v=4.2.0","./js/account-profile-save.js?v=4.7.16","./study/lesson-player.css?v=4.7.21","./study/lesson-art.js?v=4.7.17","./study/lesson-player.js?v=4.7.21","./js/arena-inbox.js?v=4.7.21","./js/arena-navigation-ranks.js?v=4.7.17","./css/arena-polish-v43.css?v=4.7.21","./study/content/training.json?v=4.7.20","./study/content/values.json","./study/content/handbook.json","./js/assessment-practice.js?v=4.7.18","./css/assessment-practice.css?v=4.7.10","./assessments/si-part-1.json","./assessments/si-part-2.json","./assessments/si-part-3.json","./assessments/si-part-4.json","./assessments/proposed-answers.json","./css/questions-v477.css?v=4.7.19","./css/press-feedback-v477.css?v=4.7.16","./js/press-feedback-v477.js?v=4.7.7","./assessments/bt-oct-2025.json","./assessments/las-2025.json","./assessments/las-jan-2026.json","./css/pizza-game.css","./css/pizza-v34.css","./css/pizza-v36.css","./version.json","./images/arena/mascot-champion.png","./images/arena/atlas.png","./images/arena/chalk-food-v45.png","./images/arena/stat-points.png","./images/arena/stat-correct.png","./images/arena/stat-answered.png","./images/arena/leaderboard-trophy.png","./images/arena/header-bell.png","./images/arena/header-user.png","./images/arena/mascot-avatar.png","./images/default-avatar.png","./images/mascot/pizza-sync-paused.png","./images/mascot/pizza-sync-saving.png","./images/mascot/pizza-sync-saved.png","./images/mascot/pizza-timeout.png","./images/mascot/pizza-rank-down.png","./images/mascot/pizza-chasing-crown.png","./images/mascot/pizza-correct.png","./images/mascot/pizza-wrong.png","./images/mascot/pizza-timer.png","./icons/icon-192.png"];
 // Pre-cache the authentication and Firestore modules for reopening a saved session offline.
 const SDK = [
  "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js",
@@ -43,6 +43,54 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
  }
  // Secondary artwork loads after the shell, with a bounded connection count.
  await fill(cache,EXTRA.concat([
+ "./study/art/steps/additions.jpg",
+ "./study/art/steps/aim.jpg",
+ "./study/art/steps/apology.jpg",
+ "./study/art/steps/believe.jpg",
+ "./study/art/steps/bill.jpg",
+ "./study/art/steps/clear-pay.jpg",
+ "./study/art/steps/counter-pay.jpg",
+ "./study/art/steps/dessert.jpg",
+ "./study/art/steps/discard.jpg",
+ "./study/art/steps/drinks.jpg",
+ "./study/art/steps/dry.jpg",
+ "./study/art/steps/follow.jpg",
+ "./study/art/steps/greet.jpg",
+ "./study/art/steps/guide.jpg",
+ "./study/art/steps/hand-gel.jpg",
+ "./study/art/steps/handover.jpg",
+ "./study/art/steps/large-pan.jpg",
+ "./study/art/steps/lather.jpg",
+ "./study/art/steps/listen.jpg",
+ "./study/art/steps/main.jpg",
+ "./study/art/steps/manager.jpg",
+ "./study/art/steps/order.jpg",
+ "./study/art/steps/proofer-out.jpg",
+ "./study/art/steps/pull.jpg",
+ "./study/art/steps/ready.jpg",
+ "./study/art/steps/regular-pan.jpg",
+ "./study/art/steps/rider-greet.jpg",
+ "./study/art/steps/rider-intro.jpg",
+ "./study/art/steps/rider-order.jpg",
+ "./study/art/steps/rider-pay.jpg",
+ "./study/art/steps/rider-thank.jpg",
+ "./study/art/steps/rinse.jpg",
+ "./study/art/steps/rotate.jpg",
+ "./study/art/steps/sanitize.jpg",
+ "./study/art/steps/satisfied.jpg",
+ "./study/art/steps/seat.jpg",
+ "./study/art/steps/shelf-life.jpg",
+ "./study/art/steps/sick.jpg",
+ "./study/art/steps/small-pan.jpg",
+ "./study/art/steps/soap.jpg",
+ "./study/art/steps/solution.jpg",
+ "./study/art/steps/squeeze.jpg",
+ "./study/art/steps/starters.jpg",
+ "./study/art/steps/sweep.jpg",
+ "./study/art/steps/temperature.jpg",
+ "./study/art/steps/thanks.jpg",
+ "./study/art/steps/wash.jpg",
+ "./study/art/steps/wet.jpg",
  "./study/art/memory/h01-1.jpg",
  "./study/art/memory/h02-1.jpg",
  "./study/art/memory/h02-2.jpg",

@@ -279,8 +279,8 @@ button { outline: none; border: none; font-family: inherit; }
 <link rel="stylesheet" href="./css/pizza-reference.css?v=3.9">
 <link rel="stylesheet" href="./css/pizza-arena-v40.css?v=4.0.1">
 <link rel="stylesheet" href="./css/player-card-v42.css?v=4.2.0">
-<link rel="stylesheet" href="./study/lesson-player.css?v=4.7.20">
-<link rel="stylesheet" href="./css/arena-polish-v43.css?v=4.7.20">
+<link rel="stylesheet" href="./study/lesson-player.css?v=4.7.21">
+<link rel="stylesheet" href="./css/arena-polish-v43.css?v=4.7.21">
 <link rel="stylesheet" href="./css/assessment-practice.css?v=4.7.10">
 <link rel="stylesheet" href="./css/questions-v477.css?v=4.7.19">
 <link rel="stylesheet" href="./css/press-feedback-v477.css?v=4.7.16">
@@ -293,7 +293,7 @@ button { outline: none; border: none; font-family: inherit; }
     <header class="arena-hero">
       <div class="arena-header">
         <div class="arena-brand-lockup">
-          <span class="arena-pizza-wordmark" aria-label="Pizza Hut">Pizza Hut</span>
+          <span class="arena-home-brand">PIZZA HUT</span>
           <span class="arena-brand-divider" aria-hidden="true"></span>
           <span class="arena-brand-name"><strong>PIZZA <em>ARENA</em></strong><small>BT TRAINING</small></span>
         </div>
@@ -1328,6 +1328,21 @@ function initAudio() {
   if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
 }
 
+function playArenaWin() {
+  if (!soundEnabled || !(window.AudioContext || window.webkitAudioContext)) return;
+  initAudio();
+  const now = audioCtx.currentTime;
+  [523.25, 659.25, 783.99, 1046.5].forEach((frequency, index) => {
+    const start = now + index * 0.12, end = start + (index === 3 ? 0.42 : 0.18);
+    const tone = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    tone.frequency.value = frequency;
+    gain.gain.setValueAtTime(0.001, start);
+    gain.gain.exponentialRampToValueAtTime(0.15, start + 0.025);
+    gain.gain.exponentialRampToValueAtTime(0.001, end);
+    tone.connect(gain); gain.connect(audioCtx.destination);
+    tone.start(start); tone.stop(end);
+  });
+}
 function playFeedback(isCorrect) {
   if (!soundEnabled) return;
   initAudio();
@@ -1826,13 +1841,14 @@ function confirmModal() {
 </script>
 <!-- BT-SPARK-INTEGRATION-v3 -->
 <script src="./js/bt-rewards.js"></script>
+<script src="./js/arena-inbox.js?v=4.7.21"></script>
 <script src="./js/arena-navigation-ranks.js?v=4.7.17"></script>
 <script src="./firebase-config.js"></script>
 <script defer src="./js/account-profile-save.js?v=4.7.16"></script>
 <script type="module" src="./js/bt-spark.js"></script>
 <script defer src="./js/pizza-reference.js?v=4.7.18"></script>
 <script defer src="./study/lesson-art.js?v=4.7.17"></script>
-<script defer src="./study/lesson-player.js?v=4.7.20"></script>
+<script defer src="./study/lesson-player.js?v=4.7.21"></script>
 <script defer src="./js/assessment-practice.js?v=4.7.18"></script>
 <script defer src="./js/press-feedback-v477.js?v=4.7.7"></script>
 </body>

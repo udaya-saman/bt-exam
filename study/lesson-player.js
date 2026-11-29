@@ -164,13 +164,152 @@
    navBar(root);titleCard(root);metric(root);controls(root);
    listNode=make('div','pa-study-library');root.append(listNode);renderCards();
  }
- function mnemonic(section,art,id){
+ const illustratedSteps={
+ "t04": [
+  [
+   "greet",
+   "guide",
+   "counter-pay",
+   "seat",
+   "drinks"
+  ],
+  [
+   "starters",
+   "main",
+   "additions",
+   "bill",
+   "thanks"
+  ]
+ ],
+ "t05": [
+  [
+   "greet",
+   "seat",
+   "order",
+   "drinks",
+   "starters",
+   "main"
+  ],
+  [
+   "follow",
+   "additions",
+   "dessert",
+   "clear-pay"
+  ]
+ ],
+ "t06": [
+  [
+   "greet",
+   "counter-pay",
+   "seat",
+   "main",
+   "satisfied",
+   "thanks"
+  ],
+  [
+   "greet",
+   "guide",
+   "counter-pay",
+   "handover",
+   "thanks"
+  ]
+ ],
+ "t07": [
+  null,
+  [
+   "believe",
+   "listen",
+   "apology",
+   "solution",
+   "thanks"
+  ],
+  [
+   "apology",
+   "solution",
+   "manager",
+   "satisfied"
+  ]
+ ],
+ "t09": [
+  [
+   "wash",
+   "sanitize",
+   "rotate",
+   "temperature",
+   "sick"
+  ]
+ ],
+ "t14": [
+  null,
+  [
+   "rider-greet",
+   "rider-intro",
+   "rider-order",
+   "rider-pay",
+   "rider-thank"
+  ]
+ ],
+ "t16": [
+  [
+   "small-pan",
+   "regular-pan",
+   "large-pan"
+  ],
+  [
+   "proofer-out",
+   "ready",
+   "discard",
+   "shelf-life"
+  ]
+ ],
+ "t18": [
+  null,
+  null,
+  [
+   "pull",
+   "aim",
+   "squeeze",
+   "sweep"
+  ]
+ ],
+ "h22": [
+  null,
+  [
+   "wet",
+   "soap",
+   "lather",
+   "rinse",
+   "dry",
+   "hand-gel"
+  ]
+ ],
+ "h24": [
+  null,
+  [
+   "pull",
+   "aim",
+   "squeeze",
+   "sweep"
+  ]
+ ]
+};
+ function mnemonic(section,id,sectionIndex){
    const box=make('div','pa-study-memory');
-   const staged=id==='h18'||id==='h19';
+   const scenes=illustratedSteps[id]?.[sectionIndex];
+   const kitchen=id==='h18'||id==='h19';
+   const staged=!!scenes||kitchen;
    const flow=make('ol','pa-study-bullets'+(staged?' pa-study-stages':''));
    for(const [i,point] of section.keyPoints.entries()){
      const item=make('li');
-     if(staged)item.append(global.PizzaStudyArt.image(point,section.heading,id,'pa-study-illustration',i));
+     if(scenes){
+       const image=make('img','pa-study-illustration');
+       image.src='./study/art/steps/'+scenes[i]+'.jpg';image.alt='';image.width=384;image.height=256;
+       image.loading='lazy';image.decoding='async';item.append(image);
+     }else if(kitchen)item.append(global.PizzaStudyArt.image(point,section.heading,id,'pa-study-illustration',i));
+     if(staged){
+       const prefix=point.match(/^(\d+)\.\s*/);
+       if(prefix){item.value=Number(prefix[1]);item.dataset.number=prefix[1];}
+     }
      item.append(make('span','',point.replace(/^\d+\.\s*/,'')));flow.append(item);
    }
    box.append(flow);return box;
@@ -203,7 +342,7 @@
      make('h3','',section.heading));block.append(header);
    block.append(make('p','pa-study-copy',section.body));
    if(section.keyPoints.length){
-     const visual=mnemonic(section,art,id);if(visual)block.append(visual);
+     const visual=mnemonic(section,id,index);if(visual)block.append(visual);
    }
    if(english.memoryTip){
      const tip=make('div','pa-study-tip');

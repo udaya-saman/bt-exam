@@ -252,6 +252,21 @@ service cloud.firestore {
   }
   // Account-removal tombstones are admin-only writes. No browser account may
   // remove its own tombstone or delete an administrator.
+  match /membershipEvents/{id} {
+    allow read: if logged();
+    allow create: if logged()
+      && request.resource.data.keys().hasOnly(['uid','kind','name','at'])
+      && request.resource.data.at == request.time
+      && id == request.resource.data.kind + '_' + request.resource.data.uid
+      && ((request.resource.data.kind == 'joined' && mine(request.resource.data.uid)
+        && !exists(userPath(request.resource.data.uid))
+        && request.resource.data.name == getAfter(userPath(request.resource.data.uid)).data.username)
+       || (request.resource.data.kind == 'removed' && admin()
+        && !exists(blockPath(request.resource.data.uid))
+        && request.resource.data.name == getAfter(blockPath(request.resource.data.uid)).data.username
+        && !existsAfter(userPath(request.resource.data.uid))));
+    allow update, delete: if false;
+  }
   match /accountBlocks/{uid} {
     allow get: if (request.auth != null && request.auth.uid == uid) || admin();
     allow list: if admin();

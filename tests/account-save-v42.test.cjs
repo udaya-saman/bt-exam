@@ -158,7 +158,7 @@ function input(base,overrides={}){return {...base,name:profile.username,avatar:'
   A:{signOut:async()=>{},signInWithEmailAndPassword:async()=>{loginCalls++;}},
   user:null,profile:null,admins:false,active:null,unsubscribe:null,unsubscribeAdmin:null,unsubscribeProfile:null,
   syncIssue:'',syncTask:null,getQueue:()=>[{uid:'u-return'}],note:m=>notes.push(m),close:()=>closed++,gate:(...args)=>{gateError=args;},
-  celebrateAchievements:()=>{},restoreCloudSession:()=>{},sync:async()=>{syncCalls++;if(offlineCtx.navigator.onLine)offlineCtx.getQueue=()=>[];},
+  startInbox:()=>{},stopInbox:()=>{},celebrateAchievements:()=>{},restoreCloudSession:()=>{},sync:async()=>{syncCalls++;if(offlineCtx.navigator.onLine)offlineCtx.getQueue=()=>[];},
   listen:()=>{},akey:()=> 'active',console
  };
  vm.createContext(offlineCtx);
