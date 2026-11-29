@@ -581,3 +581,33 @@ test('Illustrated lesson layouts and revision image sizes match at phone and des
   }
  }
 });
+
+test('Leaderboard contact appears at the bottom and opens accessible contact actions',async({page})=>{
+ const app=require('node:fs').readFileSync('js/bt-spark.js','utf8');
+ const fixture=app.slice(0,app.indexOf('if(!config||!config.apiKey'))+`
+  user={uid:'m1'};profile={uid:'m1',outlet:'Matara',username:'Player 1'};
+  unsubscribe=()=>{};users=Array.from({length:26},(_,i)=>({uid:'m'+i,name:'Player '+i,outlet:'Matara',totalPoints:100-i,weeklyPoints:{[week()]:100-i}}));
+  board();
+ })();`;
+ await page.route('**/js/bt-spark.js',route=>route.fulfill({contentType:'text/javascript',body:fixture}));
+ for(const width of [320,390,1024]){
+  await page.setViewportSize({width,height:760});
+  await page.goto('http://127.0.0.1:8765/index.html',{waitUntil:'load'});
+  const list=page.locator('.pg-standings-scroll'),trigger=page.getByRole('button',{name:'Contact Udaya Saman'});
+  await expect(list).toBeVisible();await expect(trigger).toBeHidden();
+  await list.evaluate(el=>el.scrollTop=el.scrollHeight);await expect(trigger).toBeVisible();
+  const box=await trigger.boundingBox(),close=await page.locator('.pg-board-footer>button').nth(1).boundingBox();
+  expect(box.width).toBe(box.height);expect(box.width).toBe(Math.max(78,Math.min(100,width*.16)));
+  expect(box.x).toBeGreaterThanOrEqual(close.x+close.width);await expect(trigger).toHaveCSS('border-top-width','2px');
+  await list.evaluate(el=>el.scrollTop-=12);await expect(trigger).toBeHidden();
+  await list.evaluate(el=>el.scrollTop=el.scrollHeight);await trigger.click();
+  const dialog=page.getByRole('dialog',{name:'Udaya Saman'});await expect(dialog).toBeVisible();
+  await expect(dialog.getByText('BSc (Hons) in Information Technology and Management')).toBeVisible();
+  await expect(dialog.getByText('University of Moratuwa, Sri Lanka.')).toBeVisible();
+  const call=dialog.getByRole('link',{name:/Call Udaya/}),chat=dialog.getByRole('link',{name:/WhatsApp Udaya/});
+  await expect(call).toHaveAttribute('href','tel:+94778745098');await expect(chat).toHaveAttribute('href','https://wa.me/94719698799');
+  const a=await call.boundingBox(),b=await chat.boundingBox();expect(a.y).toBe(b.y);expect(b.x).toBeGreaterThanOrEqual(a.x+a.width);
+  expect(await dialog.locator('img').evaluate(async img=>{await img.decode();return img.naturalWidth;})).toBe(480);
+  await dialog.getByRole('button',{name:'Close'}).click();await expect(dialog).toBeHidden();await expect(trigger).toBeFocused();
+ }
+});

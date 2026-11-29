@@ -2,7 +2,7 @@
 (async()=>{
 'use strict';
 const config=window.BT_FIREBASE_CONFIG,VERSION='13.2.0';
-const APP_VERSION='4.7.22-arena';let latestUpdate=null;
+const APP_VERSION='4.7.23-arena';let latestUpdate=null;
 const OUTLETS=['Akuressa','Aluthgama','Ambalangoda','Embilipitiya','Galle','Karapitiya','Matara','Matara 02','Megalle','Monaragala','Tangalle','Unawatuna','Welipenna A','Welipenna B','Other'];
 const RESERVED=new Set(['indika','udaya']);
 const rankEligible=p=>p&&p.outlet!=='Other'&&!RESERVED.has(String(p.username||p.name||'').toLowerCase())&&!p.isAdmin;
@@ -27,6 +27,7 @@ const valid=name=>/^[A-Za-z0-9._-]{3,24}$/.test(name);
 const $=selector=>document.querySelector(selector);
 const clean=(v)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let A,F,auth,db,user=null,profile=null,admins=false,active=null,users=[],requests=[],unsubscribe=null,unsubscribeAdmin=null,unsubscribeProfile=null,syncTask=null,syncTaskUid=null,syncIssue='',boardOpen=false,showAllPlayers=false;
+let stopContactWatch=null;
 const root=document.createElement('div');root.id='bt-spark-root';root.hidden=true;document.body.append(root);
 const style=document.createElement('style');style.textContent='#bt-spark-root{position:fixed;inset:0;z-index:2147483000;background:#0a163ab8;display:grid;place-items:center;padding:12px;box-sizing:border-box;font:15px Arial,sans-serif;color:#26344a}#bt-spark-root[hidden]{display:none}#bt-spark-root .panel{background:white;border-radius:17px;width:min(100%,540px);max-height:calc(100dvh - 24px);overflow:auto;padding:20px;box-sizing:border-box;box-shadow:0 15px 50px #0003}#bt-spark-root h2{font-size:22px;color:#21306b;margin:0 0 8px}#bt-spark-root p{font-size:13px;color:#63748b;line-height:1.45}#bt-spark-root label{display:block;font-weight:700;margin:12px 0 4px;font-size:12px}#bt-spark-root input,#bt-spark-root select{display:block;padding:11px;border-radius:10px;border:1px solid #cbd6e3;width:100%;box-sizing:border-box;font:inherit}#bt-spark-root button{padding:10px 13px;margin:6px 4px 4px 0;background:#0b71b4;color:white;border:0;border-radius:9px;font-weight:750;cursor:pointer}#bt-spark-root button.alt{background:#e8f0f9;color:#21306b}#bt-spark-root .err{color:#c00}#bt-spark-root .entry{padding:11px 0;border-bottom:1px solid #e5eaf0;display:flex;justify-content:space-between;gap:12px}#bt-spark-dock{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:2147482000;background:#21306b;color:white;border:0;border-radius:30px;padding:11px 14px;font-weight:800}';document.head.append(style);
 const dock=document.createElement('button');dock.id='bt-spark-dock';dock.textContent='🏆 Leaderboard';dock.onclick=()=>show('board');document.body.append(dock);
@@ -123,8 +124,8 @@ function refreshVisiblePlayerCard(){
  const button=root.querySelector('.arena-sync-action');if(button){button.disabled=busy;button.textContent=busy?'Saving…':'⟳ Sync';}
  const footer=root.querySelector('.arena-last-updated'),last=lastSyncTime();if(footer&&last)footer.textContent='Last updated: '+new Date(last).toLocaleString();
 }
-function open(title,sub,restore){boardOpen=false;root.classList.remove('arena-profile-mode','arena-account-mode','arena-board-mode','arena-leaderboard-layout','arena-player-details-mode','arena-manage-users-layout');if(restore)window.ArenaNav?.visit('panel:'+title,restore);root.hidden=false;root.innerHTML='<div class="panel"><h2>'+clean(title)+'</h2><p>'+clean(sub||'')+'</p><div id="bt-spark-content"></div></div>';return $('#bt-spark-content');}
-function close(){window.ArenaNav?.removePanels();root.hidden=true;root.classList.remove('arena-profile-mode','arena-account-mode','arena-board-mode','arena-leaderboard-layout','arena-player-details-mode','arena-manage-users-layout');root.innerHTML='';boardOpen=false;}
+function open(title,sub,restore){stopContactWatch?.();stopContactWatch=null;boardOpen=false;root.classList.remove('arena-profile-mode','arena-account-mode','arena-board-mode','arena-leaderboard-layout','arena-player-details-mode','arena-manage-users-layout');if(restore)window.ArenaNav?.visit('panel:'+title,restore);root.hidden=false;root.innerHTML='<div class="panel"><h2>'+clean(title)+'</h2><p>'+clean(sub||'')+'</p><div id="bt-spark-content"></div></div>';return $('#bt-spark-content');}
+function close(){stopContactWatch?.();stopContactWatch=null;window.ArenaNav?.removePanels();root.hidden=true;root.classList.remove('arena-profile-mode','arena-account-mode','arena-board-mode','arena-leaderboard-layout','arena-player-details-mode','arena-manage-users-layout');root.innerHTML='';boardOpen=false;}
 function btn(label,handler,alt=false){const b=document.createElement('button');b.textContent=label;
  const low=String(label).toLowerCase();
  if(/sign out|close|cancel|delete|reject|later/.test(low))b.className='pg-btn-red';
@@ -551,6 +552,43 @@ function celebrateAchievements(p,crown=false){
 }
 
 let period='weekly',outletView=false;
+function addBoardContact(standings,footer,search){
+ const photo='./images/udaya-saman.jpg';
+ const trigger=document.createElement('button');
+ trigger.type='button';trigger.className='arena-contact-trigger';trigger.hidden=true;
+ trigger.setAttribute('aria-label','Contact Udaya Saman');trigger.setAttribute('aria-haspopup','dialog');
+ const portrait=document.createElement('img');portrait.src=photo;portrait.alt='';portrait.draggable=false;
+ trigger.append(portrait);footer.append(trigger);
+ const update=()=>{
+  const atBottom=standings.clientHeight>0&&standings.scrollHeight-standings.clientHeight-standings.scrollTop<=1;
+  trigger.hidden=!atBottom;footer.classList.toggle('has-contact',atBottom);
+ };
+ const observer=new ResizeObserver(update);observer.observe(standings);
+ standings.addEventListener('scroll',update,{passive:true});
+ search.addEventListener('input',update);
+ stopContactWatch=()=>observer.disconnect();
+ update();
+ trigger.onclick=()=>{
+  const dialog=document.createElement('dialog');dialog.className='arena-contact-dialog';
+  dialog.setAttribute('aria-labelledby','arena-contact-name');
+  dialog.innerHTML=`<img class="arena-contact-photo" src="./images/udaya-saman.jpg" alt="Udaya Saman">
+   <h2 id="arena-contact-name">Udaya Saman</h2>
+   <p>BSc (Hons) in Information Technology and Management</p>
+   <p>University of Moratuwa, Sri Lanka.</p>
+   <div class="arena-contact-links">
+    <a href="tel:+94778745098" aria-label="Call Udaya Saman on 077 8745098"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.24c1.1.36 2.3.54 3.6.54a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.24.18 2.45.54 3.57a1 1 0 0 1-.25 1.02z"/></svg>077 8745098</a>
+    <a href="https://wa.me/94719698799" aria-label="WhatsApp Udaya Saman on 0719698799"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M21.5 11.7a9.5 9.5 0 0 1-14 8.4L2 21.5l1.5-5.2a9.5 9.5 0 1 1 18-4.6Z"/><path d="M8.4 6.6c-.7 0-1.6.9-1.6 2.2 0 2.9 4.5 7.6 7.9 7.6 1.2 0 2.2-.8 2.4-1.9l-2.7-1.4-.9 1c-1.3-.4-3-1.8-3.7-3.2l.8-1.1-1.2-3.1z"/></svg>0719698799</a>
+   </div>`;
+  const dismiss=btn('Close',()=>dialog.close(),true);dialog.append(dismiss);footer.parentElement.append(dialog);
+  boardOpen=false;
+  dialog.addEventListener('close',()=>{
+   dialog.remove();
+   if(footer.isConnected){board(true);root.querySelector('.arena-contact-trigger:not([hidden])')?.focus({preventScroll:true});}
+  },{once:true});
+  dialog.showModal();
+ };
+}
+
 function board(keepScroll=false){
  const previousLayout=keepScroll&&root.classList.contains('arena-leaderboard-layout');
  const previousScroll=previousLayout?(root.querySelector('.pg-standings-scroll')?.scrollTop||0):0;
@@ -614,6 +652,7 @@ function board(keepScroll=false){
  const footer=document.createElement('div');footer.className='pg-board-footer';
  footer.append(btn('👤 MY PROFILE',()=>show('profile'),true),btn('CLOSE',close,true));box.append(footer);
  if(keepScroll)standings.scrollTop=previousScroll;
+ addBoardContact(standings,footer,search);
  if(searchFocused){search.focus({preventScroll:true});if(selection?.every(Number.isInteger))search.setSelectionRange(...selection);}
 }
 function attachPlayerDetails(node,r){
