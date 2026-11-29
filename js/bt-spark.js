@@ -726,7 +726,12 @@ function showRankMascot(event){
  document.querySelector('.arena-rank-moment')?.remove();
  const overlay=document.createElement('div');overlay.className='arena-rank-moment';overlay.setAttribute('role','status');
  const image=document.createElement('img');image.src='./images/mascot/'+event.mascot;image.alt=event.title+' '+event.text;
- overlay.append(image);document.body.append(overlay);
+ overlay.append(image);
+ if(event.kind==='up'||event.kind==='down'){
+  const caption=document.createElement('span');caption.className='arena-rank-caption';
+  caption.textContent=(event.period==='alltime'?'All time':'This week')+' · '+event.text;overlay.append(caption);
+ }
+ document.body.append(overlay);
  if(event.kind==='champion')window.playArenaWin?.();
  setTimeout(()=>overlay.remove(),3000);
 }

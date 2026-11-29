@@ -853,11 +853,13 @@ body #bt-spark-root .arena-outlet-champion{border:2px solid #ffd45b!important}
  @keyframes arenaRankArrival{from{opacity:0;transform:scale(.91)}to{opacity:1;transform:scale(1)}}
 }
 #home .arena-home-brand{color:white;font:900 clamp(14px,3.7vw,24px)/1.1 Arial,sans-serif;letter-spacing:.025em;white-space:nowrap}
-body #bt-spark-root.arena-leaderboard-layout .pg-you{outline:3px solid #12764e!important;outline-offset:-3px}
-body #bt-spark-root.arena-leaderboard-layout .arena-crown-label{display:block;margin-top:5px;color:#53340d;font-size:clamp(9px,2.3vw,12px);font-weight:800;text-align:center;line-height:1.25}
+body #bt-spark-root.arena-leaderboard-layout .pg-you{outline:3px solid #83eab9!important;outline-offset:-3px}
+body #bt-spark-root.arena-leaderboard-layout .arena-crown-label{display:block;margin-top:5px;color:#fff2b8;font-size:clamp(9px,2.3vw,12px);font-weight:800;text-align:center;line-height:1.25}
 body #bt-spark-root .arena-inbox{list-style:none;padding:0;margin:10px 0;display:grid;gap:0}
-body #bt-spark-root .arena-inbox li{display:flex;align-items:center;gap:12px;padding:11px 2px;color:#322831}
-body #bt-spark-root .arena-inbox li+li{border-top:1px solid #eaded4}
+body #bt-spark-root .arena-inbox li{display:flex;align-items:center;gap:12px;padding:11px 2px;color:#fff5ec}
+body #bt-spark-root .arena-inbox li+li{border-top:1px solid #ffffff29}
 body #bt-spark-root .arena-inbox img{width:42px;height:42px;object-fit:contain;flex:none}
 body #bt-spark-root .arena-inbox strong{display:block;line-height:1.4;font-size:14px;overflow-wrap:anywhere}
-body #bt-spark-root .arena-inbox time{display:block;font-size:12px;margin-top:3px;color:#685a53}
+body #bt-spark-root .arena-inbox time{display:block;font-size:12px;margin-top:3px;color:#d2c2bc}
+.arena-rank-caption{position:absolute;top:calc(50% + min(36vw,27dvh,190px) + 8px);width:min(88vw,420px);text-align:center;color:white;font:700 clamp(14px,4vw,19px)/1.35 Arial,sans-serif;text-shadow:0 1px 4px #000}
+body #bt-spark-root.arena-leaderboard-layout .pg-you:focus-visible{outline-color:white!important;outline-offset:0}
