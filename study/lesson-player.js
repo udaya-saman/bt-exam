@@ -299,6 +299,7 @@
    const kitchen=id==='h18'||id==='h19';
    const staged=!!scenes||kitchen;
    const flow=make('ol','pa-study-bullets'+(staged?' pa-study-stages':''));
+   if(staged&&section.keyPoints.length<4)flow.classList.add('pa-study-short-sequence');
    for(const [i,point] of section.keyPoints.entries()){
      const item=make('li');
      if(scenes){

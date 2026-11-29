@@ -541,3 +541,43 @@ test('Rank mascot stays visible for three seconds after a slow image download',a
  await page.waitForTimeout(2400);await expect(moment).toBeVisible();
  await expect(moment).toHaveCount(0,{timeout:1400});
 });
+
+test('Illustrated lesson layouts and revision image sizes match at phone and desktop widths',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/index.html',{waitUntil:'load'});
+ await page.evaluate(()=>openStudy());
+ await page.locator('.pa-study-card').first().waitFor();
+ for(const width of [320,390,600,1024]){
+  await page.setViewportSize({width,height:820});
+  for(const id of ['t04','t05','t16','h18'])for(const language of ['en','si']){
+   const state=await page.evaluate(async({id,language})=>{
+    PizzaStudyLessons.openLesson(id);
+    const root=document.querySelector('#study-app');
+    if(root.querySelector('.pa-study-reader').lang!==language)root.querySelector(':scope > .pa-study-language button').click();
+    await Promise.all([...root.querySelectorAll('.pa-study-stages img')].map(img=>{img.loading='eager';return img.decode();}));
+    const checks=[];
+    const rect=el=>el.getBoundingClientRect();
+    for(const list of document.querySelectorAll('.pa-study-stages')){
+     const entries=[...list.children];
+     for(const [i,li] of entries.entries()){
+      const image=rect(li.querySelector('img')),label=rect(li.querySelector('span'));
+      const side=entries.length<4||(entries.length%2&&i===entries.length-1);
+      const near=(a,b)=>Math.abs(a-b)<1;
+      checks.push(side?label.left>=image.right&&near(image.y+image.height/2,label.y+label.height/2):label.top>=image.bottom);
+      if(i){
+       const last=rect(entries[i-1].querySelector('img'));
+       checks.push(!side&&i%2===1?image.left>=last.right&&near(image.top,last.top):image.top>=last.bottom);
+      }
+     }
+    }
+    root.querySelector('.pa-study-tip-toggle').click();
+    const memory=rect(root.querySelector('.pa-study-tip-picture'));
+    root.querySelector('.pa-study-lesson-footer button:last-child').click();
+    const revision=rect(root.querySelector('.pa-study-revision-art'));
+    return {checks,mem:[memory.width,memory.height],rev:[revision.width,revision.height]};
+   },{id,language});
+   expect(state.checks.every(Boolean),id+' at '+width+'px').toBe(true);
+   expect(state.rev).toEqual(state.mem);
+   expect(state.mem[0]).toBeGreaterThan(128);
+  }
+ }
+});
