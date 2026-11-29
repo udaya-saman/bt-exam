@@ -17,6 +17,15 @@
     }
     return count;
   }
+  function bestCorrectRun(events,resetAt=0){
+    const ordered=events.filter(e=>e.at>resetAt).sort((a,b)=>a.at-b.at||a.id.localeCompare(b.id));
+    let best=0,run=0;
+    for(const event of ordered){
+      run=event.points>0?run+1:0;
+      best=Math.max(best,run);
+    }
+    return best;
+  }
   function achievements(profile,today,weekKey,outletCrown=false){
     const p=profile||{},points=Math.max(0,Number(p.totalPoints||0)),correct=Math.max(0,Number(p.correctAnswers||0));
     const currentStreak=streak(p.dailyActivity||{},today);
@@ -40,7 +49,8 @@
       ['streak-21','🔥','21-Day Streak',21,currentStreak],
       ['weekly-elite','🚀','Weekly Elite',3000,weeklyPoints],
       ['outlet-elite','🏁','Outlet Captain',40,outletAnswers],
-      ['precision','🎯','Precision Club',1000,correct]
+      ['precision','🎯','Precision Club',1000,correct],
+      ...[10,25,50].map(n=>['correct-streak-'+n,'🎯',n+' Correct in a Row',n,Number(p.bestCorrectRun||0)])
     ];
     return a.map(([id,icon,label,target,current])=>{
       const unlocked=current>=target;
@@ -93,5 +103,5 @@
     const start=shiftDay(iso,-weekday),end=shiftDay(start,6);
     return {start,end,daysRemaining:7-weekday};
   }
-  root.BTRewards={achievements,streak,level,season,shiftDay};
+  root.BTRewards={bestCorrectRun,achievements,streak,level,season,shiftDay};
 })(typeof window!=='undefined'?window:globalThis);

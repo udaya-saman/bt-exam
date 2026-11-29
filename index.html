@@ -280,12 +280,26 @@ button { outline: none; border: none; font-family: inherit; }
 <link rel="stylesheet" href="./css/pizza-arena-v40.css?v=4.0.1">
 <link rel="stylesheet" href="./css/player-card-v42.css?v=4.2.0">
 <link rel="stylesheet" href="./study/lesson-player.css?v=4.7.22">
-<link rel="stylesheet" href="./css/arena-polish-v43.css?v=4.7.27">
+<link rel="stylesheet" href="./css/arena-polish-v43.css?v=4.7.28">
 <link rel="stylesheet" href="./css/assessment-practice.css?v=4.7.10">
 <link rel="stylesheet" href="./css/questions-v477.css?v=4.7.19">
 <link rel="stylesheet" href="./css/press-feedback-v477.css?v=4.7.16">
 </head>
 <body>
+<dialog id="arena-loading" aria-labelledby="arena-loading-label">
+  <img src="./images/mascot/pizza-dance.png" width="200" height="200" fetchpriority="high" alt="">
+  <p id="arena-loading-label" role="status">Loading Pizza Arena…</p>
+</dialog>
+<script>
+  const arenaSplash=document.getElementById('arena-loading');
+  arenaSplash.addEventListener('cancel',event=>event.preventDefault());
+  arenaSplash.showModal();
+  function showStartupRetry(){
+    arenaSplash.querySelector('p').textContent='Pizza Arena could not load. Check your connection and try again.';
+    const retry=document.createElement('button');retry.type='button';retry.textContent='Try again';retry.className='btn-prim';
+    retry.onclick=()=>location.reload();arenaSplash.append(retry);
+  }
+</script>
 
 <!-- HOME SCREEN -->
 <div id="home" class="screen active">
@@ -474,7 +488,7 @@ button { outline: none; border: none; font-family: inherit; }
     <button class="home-btn" onclick="BTAssessmentPractice.home()">🏠 Home</button>
     <button class="reset-btn" onclick="BTAssessmentPractice.reset()">↺ Reset</button>
     
-    <button class="next-btn" id="aq-next-btn" onclick="BTAssessmentPractice.next()">ඊළඟ ප්‍රශ්නය →</button>
+    <button class="next-btn" id="aq-next-btn" onclick="BTAssessmentPractice.next()">Next question →</button>
   </div>
 </div>
 
@@ -520,7 +534,7 @@ button { outline: none; border: none; font-family: inherit; }
     <button class="home-btn" onclick="goHome()">🏠 Home</button>
     <button class="reset-btn" onclick="confirmReset()">↺ Reset</button>
     
-    <button class="next-btn" id="next-btn" onclick="nextQuestion()">ඊළඟ ප්‍රශ්නය →</button>
+    <button class="next-btn" id="next-btn" onclick="nextQuestion()">Next question →</button>
   </div>
 </div>
 
@@ -528,8 +542,8 @@ button { outline: none; border: none; font-family: inherit; }
 <div id="results" class="screen">
   <div class="res-wrap animate-in">
     <div class="res-emoji" id="res-emoji">🏆</div>
-    <div class="res-title" id="res-title">විශිෂ්ට ප්‍රතිඵලයක්!</div>
-    <div class="res-sub" id="res-sub">BT Exam සූදානම ✓</div>
+    <div class="res-title" id="res-title">Excellent result!</div>
+    <div class="res-sub" id="res-sub">BT Exam preparation ✓</div>
     
     <div class="score-ring-wrap">
       <div class="score-ring" id="score-ring">
@@ -540,15 +554,15 @@ button { outline: none; border: none; font-family: inherit; }
     <div class="grade-badge" id="grade-badge"></div>
     
     <div class="stat-grid">
-      <div class="stat-box"><span class="stat-num" id="r-correct" style="color:var(--corp-green)">0</span><div class="stat-lbl">✅ නිවැරදි (Correct)</div></div>
-      <div class="stat-box"><span class="stat-num" id="r-wrong" style="color:var(--danger)">0</span><div class="stat-lbl">❌ වැරදි (Wrong)</div></div>
+      <div class="stat-box"><span class="stat-num" id="r-correct" style="color:var(--corp-green)">0</span><div class="stat-lbl">✅ Correct</div></div>
+      <div class="stat-box"><span class="stat-num" id="r-wrong" style="color:var(--danger)">0</span><div class="stat-lbl">❌ Wrong</div></div>
       <div class="stat-box"><span class="stat-num" id="r-pct" style="color:var(--corp-blue)">0%</span><div class="stat-lbl">📊 Score %</div></div>
       <div class="stat-box"><span class="stat-num" id="r-skip" style="color:var(--warning)">0</span><div class="stat-lbl">⏰ Skip/Timeout</div></div>
     </div>
     
     <div class="res-actions">
       <button class="btn-prim" onclick="showReview()">🔍 Review Answers</button>
-      <button class="btn-dl" onclick="retryPaper()">🔄 නැවත try කරන්න</button>
+      <button class="btn-dl" onclick="retryPaper()">🔄 Try again</button>
       <button class="btn-sec" onclick="goHome()">🏠 Main Menu</button>
     </div>
   </div>
@@ -558,6 +572,7 @@ button { outline: none; border: none; font-family: inherit; }
 <div id="review" class="screen">
   <div class="review-header">
     <div class="rev-title">🔍 Review Answers</div>
+    <button type="button" class="translate-btn" id="review-language" onclick="renderReview(this.getAttribute('aria-pressed')!=='true')">සිංහල</button>
     <button class="btn-close-rev" onclick="showScreen('results')">Close ✕</button>
   </div>
   <div class="review-body" id="review-body">
@@ -1443,6 +1458,8 @@ function openStudy(){
 }
 function showScreen(id) {
   if(!document.getElementById(id))return;
+  if(id==='quiz'&&isTranslated)toggleTranslate();
+  if(id==='review')renderReview(false);
   window.ArenaNav?.visit('screen:'+id,()=>{window.BTExamUI?.dismissForNavigation?.();if(document.getElementById('quiz').classList.contains('active')&&id!=='quiz')clearTimer();showScreen(id);});
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.getElementById(id).classList.add('active');
@@ -1457,10 +1474,10 @@ function goHome() {
   if (quizActive) {
     showModal({
       icon: '🏠',
-      title: 'Home Page එකට යන්නද?',
-      msg: 'ඔබේ progress එක auto-save වේ. පසුව resume කළ හැක.',
-      confirmText: '✔ Home Page එකට යන්න',
-      cancelText: 'නෑ, Continue කරන්න',
+      title: 'Return to Home?',
+      msg: 'Your progress is saved. You can resume this paper later.',
+      confirmText: 'Return home',
+      cancelText: 'Continue',
       onConfirm: () => {
         clearTimer();
         showScreen('home');
@@ -1497,6 +1514,8 @@ function renderQuestion() {
   btTimerWarned = false;
   document.querySelector('#quiz .bt-timer-warning')?.remove();
   isTranslated = false;
+  document.getElementById('quiz').lang='en';
+  document.getElementById('next-btn').textContent='Next question →';
   
   const q = questions[qIndex];
   window.BTExamBridge?.onQuestion?.({paperId:currentPaper,originalQuestionIndex:Number.isInteger(q.btOriginalQuestionIndex)?q.btOriginalQuestionIndex:PAPERS[currentPaper].qs.findIndex(item=>item.q===q.q&&JSON.stringify(item.opts)===JSON.stringify(q.opts))});
@@ -1513,7 +1532,7 @@ function renderQuestion() {
   
 
   const btnTrans = document.getElementById('translate-btn');
-  btnTrans.className = 'translate-btn';
+  btnTrans.className = 'translate-btn';btnTrans.setAttribute('aria-pressed','false');
   btnTrans.innerHTML = 'සිංහල';
 
   const indices = Array.from({length: q.opts.length}, (_, i) => i);
@@ -1539,9 +1558,12 @@ function renderQuestion() {
 
 function toggleTranslate() {
   isTranslated = !isTranslated;
+  document.getElementById('quiz').lang=isTranslated?'si':'en';
+  document.getElementById('next-btn').textContent=isTranslated?'ඊළඟ ප්‍රශ්නය →':'Next question →';
   const q = questions[qIndex];
   const btn = document.getElementById('translate-btn');
   
+  btn.setAttribute('aria-pressed',String(isTranslated));
   if (isTranslated) {
     document.getElementById('q-text').textContent = q.si_q || q.q;
     document.querySelectorAll('#quiz .opt-text').forEach((el, i) => {
@@ -1626,11 +1648,12 @@ function showExplanation(isCorrect, isTimeout, q) {
   const area = document.getElementById('result-area');
   let cls = isTimeout ? 'timeout-card' : isCorrect ? 'correct-card' : 'wrong-card';
   let titleCls = isTimeout ? 'timeout-t' : isCorrect ? 'correct-t' : 'wrong-t';
-  let title = isTimeout ? '⏰ කාලය ඉකුත් විය! (Time Expired!)' : isCorrect ? '✅ නිවැරදියි! (Correct!)' : '❌ වැරදියි (Wrong)';
+  const title=isTimeout?'⏰ Time expired!':isCorrect?'✅ Correct!':'❌ Wrong';
+  const siTitle=isTimeout?'⏰ කාලය ඉකුත් විය!':isCorrect?'✅ නිවැරදියි!':'❌ වැරදියි';
   
   area.innerHTML = `
     <div class="result-card ${cls}">
-      <div class="rc-title ${titleCls}">${title}</div>
+      <div class="rc-title ${titleCls}"><span lang="en">${title}</span><span lang="si">${siTitle}</span></div>
       <div class="rc-eng">${q.exp}</div>
       <div class="rc-si">${q.si || ''}</div>
     </div>`;
@@ -1718,10 +1741,10 @@ function updateScorePill() {
 function confirmReset() {
   showModal({
     icon: '🔄',
-    title: 'Paper එක Reset කරන්නද?',
-    msg: 'Current progress සියල්ල අහිමි වේ. Paper එක restart කරන්නද?',
-    confirmText: '✔ ඔව්, Reset කරන්න',
-    cancelText: 'නෑ, Continue කරන්න',
+    title: 'Reset this paper?',
+    msg: 'Restart this paper and clear your current progress?',
+    confirmText: 'Reset paper',
+    cancelText: 'Continue',
     onConfirm: () => { clearTimer(); startPaper(currentPaper); }
   });
 }
@@ -1738,9 +1761,9 @@ function showResults() {
   const pct = Math.round((correct / total) * 100);
   
   let emoji='', title='', sub='';
-  if(pct>=85){emoji='🏆';title='විශිෂ්ටයි!';sub='ඔබ BT Exam සූදානම් - Excellent!';}
-  else if(pct>=65){emoji='👍';title='හොඳ ප්‍රතිඵලයක්!';sub='තව ටිකක් practice කරන්න - Good Job!';}
-  else{emoji='📚';title='තව ටිකක් study කරන්න!';sub='නැවත try කරන්න - Keep Practising!';}
+  if(pct>=85){emoji='🏆';title='Excellent!';sub='You are ready for the BT Exam.';}
+  else if(pct>=65){emoji='👍';title='Good result!';sub='Keep practising to build on this score.';}
+  else{emoji='📚';title='Keep studying!';sub='Review the questions and try again.';}
   
   document.getElementById('res-emoji').textContent = emoji;
   document.getElementById('res-title').textContent = title;
@@ -1756,52 +1779,54 @@ function showResults() {
   document.getElementById('score-ring').style.setProperty('--deg', Math.round((pct/100)*360) + 'deg');
   
   const gb = document.getElementById('grade-badge');
-  if(pct>=85){gb.className='grade-badge grade-A';gb.textContent='🏆 Grade A - BT Exam සඳහා ඔබ සූදානම්!';}
-  else if(pct>=65){gb.className='grade-badge grade-B';gb.textContent='👍 Grade B - තව Practice කරන්න';}
-  else{gb.className='grade-badge grade-C';gb.textContent='📚 Grade C - නැවත Study කරන්න';}
+  if(pct>=85){gb.className='grade-badge grade-A';gb.textContent='🏆 Grade A - Ready for the BT Exam!';}
+  else if(pct>=65){gb.className='grade-badge grade-B';gb.textContent='👍 Grade B - Keep practising';}
+  else{gb.className='grade-badge grade-C';gb.textContent='📚 Grade C - Review and try again';}
   
   showScreen('results');
 }
 
-function showReview() {
+function showReview() {showScreen('review');}
+function renderReview(si) {
+  const language=document.getElementById('review-language');
+  language.setAttribute('aria-pressed',String(si));language.classList.toggle('active',si);
+  language.textContent=si?'English':'සිංහල';document.getElementById('review-body').lang=si?'si':'en';
   const revBody = document.getElementById('review-body');
   revBody.innerHTML = '';
   
   const errors = sessionAnswers.filter(ans => ans.selected !== ans.correctIdx);
   
   if (errors.length === 0) {
-    revBody.innerHTML = `<div style="text-align:center; margin-top: 40px; font-weight:700;">සියලුම පිළිතුරු නිවැරදියි! 🏆</div>`;
+    revBody.innerHTML = `<div style="text-align:center; margin-top: 40px; font-weight:700;">${si?'සියලුම පිළිතුරු නිවැරදියි!':'All answers correct!'} 🏆</div>`;
   } else {
     errors.forEach((item, index) => {
       const qObj = item.qObj;
       let userChoiceHtml = '';
       
       if (item.selected === -1) {
-        userChoiceHtml = `<div class="rev-ans-row wrong">⏰ Time Expired (පිළිතුරු දුන්නේ නැත)</div>`;
+        userChoiceHtml = `<div class="rev-ans-row wrong">⏰ ${si?'කාලය ඉකුත් විය':'Time expired'}</div>`;
       } else {
-        const uStr = qObj.opts[item.shuffled[item.selected]];
-        userChoiceHtml = `<div class="rev-ans-row wrong">❌ ඔබේ පිළිතුර: ${uStr}</div>`;
+        const uStr = (si&&qObj.si_opts||qObj.opts)[item.shuffled[item.selected]];
+        userChoiceHtml = `<div class="rev-ans-row wrong">❌ ${si?'ඔබේ පිළිතුර':'Your answer'}: ${uStr}</div>`;
       }
       
-      const cStr = qObj.opts[item.shuffled[item.correctIdx]];
+      const cStr = (si&&qObj.si_opts||qObj.opts)[item.shuffled[item.correctIdx]];
       
       const card = document.createElement('div');
       card.className = 'rev-card';
       card.innerHTML = `
         <div class="rev-q-num">Question #${index + 1}</div>
-        <div class="rev-q">${qObj.q}</div>
+        <div class="rev-q">${si&&qObj.si_q||qObj.q}</div>
         <div class="rev-ans">
           ${userChoiceHtml}
-          <div class="rev-ans-row correct">✅ නිවැරදි පිළිතුර: ${cStr}</div>
+          <div class="rev-ans-row correct">✅ ${si?'නිවැරදි පිළිතුර':'Correct answer'}: ${cStr}</div>
         </div>
-        <div class="rev-exp">${qObj.exp}</div>
-        ${qObj.si ? `<div class="rev-si">${qObj.si}</div>` : ''}
+        <div class="rev-exp">${si&&qObj.si||qObj.exp}</div>
       `;
       revBody.appendChild(card);
     });
   }
   
-  showScreen('review');
 }
 
 function retryPaper() { startPaper(currentPaper); }
@@ -1840,16 +1865,16 @@ function confirmModal() {
   }
 </script>
 <!-- BT-SPARK-INTEGRATION-v3 -->
-<script src="./js/bt-rewards.js"></script>
+<script src="./js/bt-rewards.js?v=4.7.28"></script>
 <script src="./js/arena-inbox.js?v=4.7.26"></script>
 <script src="./js/arena-navigation-ranks.js?v=4.7.17"></script>
 <script src="./firebase-config.js"></script>
 <script defer src="./js/account-profile-save.js?v=4.7.16"></script>
-<script type="module" src="./js/bt-spark.js"></script>
+<script type="module" src="./js/bt-spark.js" onerror="showStartupRetry()"></script>
 <script defer src="./js/pizza-reference.js?v=4.7.18"></script>
 <script defer src="./study/lesson-art.js?v=4.7.17"></script>
-<script defer src="./study/lesson-player.js?v=4.7.22"></script>
-<script defer src="./js/assessment-practice.js?v=4.7.18"></script>
+<script defer src="./study/lesson-player.js?v=4.7.28"></script>
+<script defer src="./js/assessment-practice.js?v=4.7.28"></script>
 <script defer src="./js/press-feedback-v477.js?v=4.7.7"></script>
 </body>
 </html>
