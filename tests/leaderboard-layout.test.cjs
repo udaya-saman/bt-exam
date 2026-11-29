@@ -16,8 +16,8 @@ assert.match(src,/place\.textContent=String\(outletView\?r.rank:places\.get\(r\)
 assert.match(css,/\.pg-standings-scroll\{[^}]*overflow-y:auto/);
 assert.match(css,/\.pg-board-footer\{[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
 assert.match(css,/\.panel\{[^}]*overflow:hidden!important/);
-assert.ok(html.includes('arena-polish-v43.css?v=4.7.26'));
-assert.ok(sw.includes('arena-polish-v43.css?v=4.7.26'));
+assert.ok(html.includes('arena-polish-v43.css?v=4.7.27'));
+assert.ok(sw.includes('arena-polish-v43.css?v=4.7.27'));
 assert.doesNotMatch(src,/The crown is waiting!/,'The empty crown waiting panel is removed');
 assert.ok(app.includes('if(boardOpen&&!root.hidden)board(true);'));
 function el(tag='div'){
@@ -27,7 +27,7 @@ function el(tag='div'){
 }
 const root=el();root.hidden=false;
 let box,profileOpened=0,closed=0;
-const records=Array.from({length:25},(_,i)=>({name:'Player '+(i+1),outlet:'Matara',uid:'u'+(i+1),score:500-i,lifetimePoints:500-i,rank:i+1,people:3,correctAnswers:7,totalAnswers:8}));
+const records=Array.from({length:25},(_,i)=>({name:'Player '+(i+1),outlet:'Matara',uid:'u'+(i+1),score:500-i,totalPoints:(500-i)*3,lifetimePoints:500-i,rank:i+1,people:3,correctAnswers:7,totalAnswers:8}));
 const ctx={root,document:{createElement:el,createTextNode:x=>x},window:{},period:'weekly',outletView:false,
  showAllPlayers:false,profile:{outlet:'Matara'},user:{uid:'u25'},admins:false,boardOpen:false,unsubscribe:()=>{},
  ranked:()=>records,norm:x=>String(x||'').trim().toLowerCase(),rankEligible:()=>false,listen:()=>{},attachPlayerDetails:()=>{},day:()=>'',week:()=>'',close:()=>closed++,
@@ -71,13 +71,13 @@ assert.match(app,/footer\.append\(btn\('Back',adminPanel,true\),create,btn\('Clo
 vm.runInContext('outletView=true;board();',ctx);
 assert.equal(rows()[0].children[0].textContent,'1');assert.equal(rows().length,records.length);
 assert.equal(find('pg-board-footer').children.length,2);
-assert(!find('pg-private'));assert.equal(find('pg-podium').children[1].children[0].textContent,'👑 Crown Leader');
-assert(find('pg-podium').children[0].classList.contains('arena-outlet-champion'));
-assert(!find('pg-podium').children[1].classList.contains('arena-outlet-champion'));
+assert(!find('pg-private'));assert.equal(find('arena-outlet-winner').children[1].children[0].textContent,'👑 Crown Leader');
+assert(find('arena-outlet-winner').children[0].classList.contains('arena-outlet-champion'));
+assert(!find('pg-podium'));
 ctx.ranked=(period,isOutlet)=>isOutlet?records.map(x=>({...x,people:1})):records;
 vm.runInContext('board();',ctx);
 assert.ok(!find('pg-private'),'No crown-waiting panel shown when no outlet qualifies');
-assert(rows()[0].classList.contains('arena-outlet-champion'),'First scoring outlet also glows in the table');
+assert(!find('arena-outlet-winner'));assert(!rows()[0].classList.contains('arena-outlet-champion'),'Solo outlets cannot hold the crown');
 assert(!rows()[1].classList.contains('arena-outlet-champion'));
 assert.equal(find('pg-board-footer').children.length,2,'Outlet Arena navigation retained without a crown');
 

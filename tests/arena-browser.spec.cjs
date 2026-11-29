@@ -619,3 +619,37 @@ test('Player card contact is round and gold at the bottom and absent from standi
   await dialog.getByRole('button',{name:'Close'}).click();await expect(dialog).toBeHidden();await expect(trigger).toBeFocused();
  }
 });
+
+test('Outlet crown uses the selected period, a square medal, and the complete league',async({page})=>{
+ const app=require('node:fs').readFileSync('js/bt-spark.js','utf8');
+ const fixture=app.slice(0,app.indexOf('if(!config||!config.apiKey'))+`
+  user={uid:'one'};profile={uid:'one',outlet:'Matara',username:'One'};unsubscribe=()=>{};
+  users=[['Matara',30,75],['Matara',50,85],['Galle',90,95],['Galle',10,25],['Tangalle',200,300]].map(([outlet,w,a],i)=>({
+   uid:'p'+i,name:'P'+i,outlet,outletPoints:{[outlet]:a},outletAnswers:{[outlet]:1},outletWeeklyAnswers:{[week()+'__'+outlet]:1},outletWeeklyPoints:{[week()+'__'+outlet]:w}
+  }));board();
+ })();`;
+ await page.route('**/js/bt-spark.js',r=>r.fulfill({contentType:'text/javascript',body:fixture}));
+ for(const width of [320,390,768,1024]){
+  await page.setViewportSize({width,height:760});
+  await page.goto('http://127.0.0.1:8765/index.html',{waitUntil:'load'});
+  await page.getByRole('button',{name:'OUTLETS',exact:true}).click();
+  const crown=page.locator('.arena-outlet-winner'),tile=crown.locator('.arena-outlet-medal'),copy=crown.locator('.arena-crown-copy'),rows=page.locator('.pg-standings-scroll .pg-leader-card');
+  for(const [period,name,score] of [['THIS WEEK','Galle',50],['ALL TIME','Matara',80]]){
+   await page.getByRole('button',{name:period,exact:true}).click();
+   await expect(crown).toHaveCount(1);await expect(tile).toHaveText('🥇');
+   await expect(copy.locator('strong')).toHaveText('👑 Crown Leader');
+   await expect(copy.locator('span')).toHaveText(name);await expect(copy.locator('small')).toHaveText(score+' PTS');
+   await expect(rows).toHaveCount(14);await expect(rows.first()).toContainText(name);await expect(rows.nth(2)).toContainText('Tangalle');
+   const left=await tile.boundingBox(),right=await copy.boundingBox();
+   expect(Math.abs(left.height-left.width)).toBeLessThan(1);
+   expect(right.x).toBeGreaterThan(left.x+left.width);
+   expect(Math.abs(left.y+left.height/2-right.y-right.height/2)).toBeLessThan(1);
+   expect(await copy.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+   await expect(tile.locator('span')).toHaveCSS('animation-name','crownMedalPulse');
+  }
+  const search=page.getByRole('textbox',{name:'Search outlet'});await search.fill('Tangalle');await expect(crown).toBeHidden();await expect(rows).toHaveCount(1);
+  await search.fill('');await crown.click();await expect(page.getByText('OUTLET DETAILS',{exact:true})).toBeVisible();
+  await page.evaluate(()=>window.BTExamUI.openBoard());await expect(page.getByRole('button',{name:'OUTLETS',exact:true})).toBeVisible();
+  await expect(crown).toHaveCount(0);
+ }
+});
