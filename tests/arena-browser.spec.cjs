@@ -602,11 +602,13 @@ test('Player card contact is round and gold at the bottom and absent from standi
   const box=await trigger.boundingBox(),close=await profile.locator('.arena-sync-action').boundingBox();
   await expect(trigger).toHaveCSS('border-radius','50%');
   await expect(trigger).toHaveCSS('box-shadow',/rgb\(255, 223, 133\).*34px/);
+  expect(width-box.x-box.width).toBeCloseTo(16);expect(760-box.y-box.height).toBeCloseTo(16);
   expect(box.width).toBe(box.height);expect(box.width).toBe(Math.max(78,Math.min(100,width*.16)));
   expect(box.x).toBeGreaterThanOrEqual(close.x+close.width);await expect(trigger).toHaveCSS('border-top-width','2px');
   await profile.evaluate(el=>el.scrollTop-=12);await expect(trigger).toBeHidden();
   await profile.evaluate(el=>el.scrollTop=el.scrollHeight);await trigger.click();
   const dialog=page.getByRole('dialog',{name:'Udaya Saman'});await expect(dialog).toBeVisible();
+  const name=dialog.getByRole('heading',{name:'Udaya Saman'});await expect(name).toBeVisible();await expect(name).toHaveCSS('color','rgb(51, 51, 51)');
   await expect(dialog.getByText('BSc (Hons) in Information Technology and Management')).toBeVisible();
   await expect(dialog.getByText('University of Moratuwa, Sri Lanka.')).toBeVisible();
   const call=dialog.getByRole('link',{name:/Call Udaya/}),chat=dialog.getByRole('link',{name:/WhatsApp Udaya/});
