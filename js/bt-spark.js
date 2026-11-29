@@ -667,10 +667,10 @@ function outletDetails(name){
  }
  const actions=document.createElement('div');actions.className='arena-detail-actions';const back=btn('Back to leaderboard',()=>window.ArenaNav?.back(),true);back.classList.add('arena-detail-back');actions.append(back);panel.append(ribbon,title,stats);box.append(panel,actions);
 }
-let inbox=null,rankGap=true,feedStops=[],feedNode=null;
+let inbox=null,rankGap=true,feedStops=[],feedNode=null,rankMoment=0;
 function stopInbox(){
  for(const stop of feedStops)stop();
- feedStops=[];feedNode=null;inbox=null;rankGap=true;
+ feedStops=[];feedNode=null;inbox=null;rankGap=true;rankMoment++;
  document.querySelector('.arena-rank-moment')?.remove();
 }
 function startInbox(uid){
@@ -722,7 +722,8 @@ function observeStandings(){
  if(event&&!document.hidden)showRankMascot(event);
  paintInbox();
 }
-function showRankMascot(event){
+async function showRankMascot(event){
+ const sequence=++rankMoment;
  document.querySelector('.arena-rank-moment')?.remove();
  const overlay=document.createElement('div');overlay.className='arena-rank-moment';overlay.setAttribute('role','status');
  const image=document.createElement('img');image.src='./images/mascot/'+event.mascot;image.alt=event.title+' '+event.text;
@@ -731,6 +732,9 @@ function showRankMascot(event){
   const caption=document.createElement('span');caption.className='arena-rank-caption';
   caption.textContent=(event.period==='alltime'?'All time':'This week')+' · '+event.text;overlay.append(caption);
  }
+ try{await image.decode();}
+ catch(_){image.remove();if(!overlay.textContent)overlay.append(document.createTextNode(event.title));}
+ if(sequence!==rankMoment||document.hidden)return;
  document.body.append(overlay);
  if(event.kind==='champion')window.playArenaWin?.();
  setTimeout(()=>overlay.remove(),3000);
