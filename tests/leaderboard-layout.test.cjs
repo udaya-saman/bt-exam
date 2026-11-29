@@ -16,8 +16,8 @@ assert.match(src,/place\.textContent=String\(places\.get\(r\)\)/);
 assert.match(css,/\.pg-standings-scroll\{[^}]*overflow-y:auto/);
 assert.match(css,/\.pg-board-footer\{[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
 assert.match(css,/\.panel\{[^}]*overflow:hidden!important/);
-assert.ok(html.includes('arena-polish-v43.css?v=4.7.21'));
-assert.ok(sw.includes('arena-polish-v43.css?v=4.7.21'));
+assert.ok(html.includes('arena-polish-v43.css?v=4.7.23'));
+assert.ok(sw.includes('arena-polish-v43.css?v=4.7.23'));
 assert.doesNotMatch(src,/The crown is waiting!/,'The empty crown waiting panel is removed');
 assert.ok(app.includes('if(boardOpen&&!root.hidden)board(true);'));
 function el(tag='div'){
@@ -30,7 +30,7 @@ let box,profileOpened=0,closed=0;
 const records=Array.from({length:25},(_,i)=>({name:'Player '+(i+1),outlet:'Matara',uid:'u'+(i+1),score:500-i,lifetimePoints:500-i,rank:i+1,people:3,correctAnswers:7,totalAnswers:8}));
 const ctx={root,document:{createElement:el,createTextNode:x=>x},window:{},period:'weekly',outletView:false,
  showAllPlayers:false,profile:{outlet:'Matara'},user:{uid:'u25'},admins:false,boardOpen:false,unsubscribe:()=>{},
- ranked:()=>records,norm:x=>String(x||'').trim().toLowerCase(),rankEligible:()=>false,listen:()=>{},attachPlayerDetails:()=>{},day:()=>'',week:()=>'',close:()=>closed++,
+ ranked:()=>records,norm:x=>String(x||'').trim().toLowerCase(),rankEligible:()=>false,listen:()=>{},addBoardContact:()=>{},attachPlayerDetails:()=>{},day:()=>'',week:()=>'',close:()=>closed++,
  show:()=>profileOpened++,open:()=>{box=el();return box},
  btn:(title,action)=>{const b=el('button');b.textContent=title;b.click=action;return b;}};
 root.querySelector=s=>s==='.panel>p'?{remove(){}}:s==='.pg-standings-scroll'||s==='.pg-board-search'?box?.children.find(x=>x.className===s.slice(1)):null;

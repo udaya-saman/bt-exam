@@ -268,8 +268,8 @@ body #bt-spark-root.arena-profile-mode .arena-profile-top{
  margin:0 0 17px!important;
 }
 body #bt-spark-root.arena-profile-mode .arena-avatar{
- width:clamp(78px,16vw,100px)!important;
- height:clamp(78px,16vw,100px)!important;
+ width:var(--arena-player-photo-size)!important;
+ height:var(--arena-player-photo-size)!important;
  border-radius:50%!important;
  border:3px solid #e5c27e!important;
  box-shadow:0 0 0 3px #d5a96020,0 6px 16px #0007!important;
@@ -863,3 +863,25 @@ body #bt-spark-root .arena-inbox strong{display:block;line-height:1.4;font-size:
 body #bt-spark-root .arena-inbox time{display:block;font-size:12px;margin-top:3px;color:#d2c2bc}
 .arena-rank-caption{position:absolute;top:calc(50% + min(36vw,27dvh,190px) + 8px);width:min(88vw,420px);text-align:center;color:white;font:700 clamp(14px,4vw,19px)/1.35 Arial,sans-serif;text-shadow:0 1px 4px #000}
 body #bt-spark-root.arena-leaderboard-layout .pg-you:focus-visible{outline-color:white!important;outline-offset:0}
+
+#bt-spark-root{--arena-player-photo-size:clamp(78px,16vw,100px)}
+body #bt-spark-root.arena-leaderboard-layout .pg-board-footer{
+ transform:translateZ(0);align-items:center;min-height:var(--arena-player-photo-size)
+}
+body #bt-spark-root.arena-leaderboard-layout .pg-board-footer.has-contact{padding-inline-end:calc(var(--arena-player-photo-size) + 10px)}
+body #bt-spark-root.arena-leaderboard-layout .pg-board-footer>.arena-contact-trigger{
+ position:fixed;right:0;bottom:0;width:var(--arena-player-photo-size)!important;height:var(--arena-player-photo-size)!important;
+ padding:0!important;margin:0!important;border:2px solid white!important;border-radius:50%!important;overflow:hidden;
+ background:#382e29!important;box-shadow:0 0 12px 3px #ffd769b0,0 0 23px 6px #e6a01a68!important
+}
+#bt-spark-root .arena-contact-trigger[hidden]{display:none!important}
+.arena-contact-trigger img{display:block;width:100%;height:100%;object-fit:cover}
+#bt-spark-root dialog.arena-contact-dialog{position:fixed;inset:0;margin:auto;width:min(91vw,390px);max-height:92dvh;overflow:auto;box-sizing:border-box;padding:clamp(16px,4vw,28px);border:1px solid #dbb87d;border-radius:20px;background:#fffbf5;color:#312621;text-align:center;box-shadow:0 12px 50px #160d0b55}
+.arena-contact-dialog::backdrop{background:#1e161bc4}
+.arena-contact-photo{display:block;width:min(142px,30dvh);aspect-ratio:1;object-fit:cover;border-radius:50%;margin:0 auto 14px}
+body #bt-spark-root .arena-contact-dialog h2{color:#302420;margin:0 0 8px;font-size:24px}
+body #bt-spark-root .arena-contact-dialog p{color:#5c4943;font-size:14px;line-height:1.45;margin:3px 0}
+.arena-contact-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:18px 0 8px}
+.arena-contact-links a{display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px;border-radius:10px;background:#f4e9de;color:#403028;font:700 clamp(12px,3.4vw,14px)/1.1 Arial,sans-serif;text-decoration:none;white-space:nowrap}
+.arena-contact-links a:last-child{color:#15563f;background:#e3f3e9}
+.arena-contact-links svg{width:19px;height:19px;flex:none;fill:currentColor}
