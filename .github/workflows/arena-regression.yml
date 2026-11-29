@@ -18,3 +18,4 @@ jobs:
           node tests/two-screen.test.cjs
           node tests/leaderboard-layout.test.cjs
           node tests/arena-inbox.test.cjs
+          node tests/outlet-order.test.cjs
