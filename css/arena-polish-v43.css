@@ -892,7 +892,7 @@ body #bt-spark-root .arena-contact-dialog p{color:#5c4943;font-size:14px;line-he
 #bt-spark-root .arena-outlet-winner{display:grid;grid-template-columns:min(29%,132px) minmax(0,1fr);align-items:center;gap:clamp(10px,2vw,20px);margin:12px 0;flex:none;cursor:pointer;container-type:inline-size}
 #bt-spark-root .arena-outlet-winner[hidden]{display:none}
 .arena-outlet-medal{aspect-ratio:1;display:grid;place-items:center;border:2px solid #ffd45b;border-radius:15px}
-.arena-outlet-medal>span{display:block;font-size:clamp(42px,21cqi,98px);line-height:1}
+.arena-outlet-medal>span{display:block;font-size:clamp(31.5px,15.75cqi,73.5px);line-height:1}
 .arena-crown-copy{display:grid;gap:.18em;min-width:0;text-align:left;font-size:clamp(16px,6.8cqi,44px);line-height:1.18}
 .arena-crown-copy strong{font-size:1em;color:#fff2b8;white-space:nowrap}
 .arena-crown-copy span{font-size:.6em;font-weight:750;color:#fff5ec;overflow-wrap:anywhere}
@@ -908,3 +908,24 @@ body #bt-spark-root.arena-profile-mode .arena-level-badge{height:28.5px!importan
  #bt-spark-root .arena-gold-board::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(108deg,transparent 20%,#ffdf8c85 48%,transparent 66%);animation:arenaFirstSweep 2.7s ease-in-out infinite}
  #bt-spark-root .arena-accuracy-frame{animation:arenaFirstGlow 1.9s ease-in-out infinite}
 }
+
+#arena-loading[open]{position:fixed;inset:0;box-sizing:border-box;margin:0;width:100%;height:100%;max-width:none;max-height:none;border:0;background:#21191b;color:#fff6eb;display:grid;place-content:center;justify-items:center;gap:16px}
+#arena-loading::backdrop{background:#21191b}
+#arena-loading img{display:block;object-fit:contain;width:min(50vw,210px);height:min(50vw,210px);transform-origin:50% 90%}
+#arena-loading p{margin:0;font-size:1rem;font-weight:700}
+@media(prefers-reduced-motion:no-preference){
+ #arena-loading img{animation:arenaPizzaDance 1.05s ease-in-out infinite}
+ @keyframes arenaPizzaDance{0%,100%{transform:translateX(-5px) rotate(-5deg)}25%{transform:translateY(-10px) rotate(1deg)}50%{transform:translateX(5px) rotate(5deg)}75%{transform:translateY(-7px) rotate(-1deg)}}
+ .arena-rank-moment.arena-champion-pop img{animation:arenaChampionPop .64s cubic-bezier(.22,.8,.34,1) both}
+ @keyframes arenaChampionPop{0%{opacity:0;transform:scale(.48)}56%{opacity:1;transform:scale(1.12)}80%{transform:scale(.96)}100%{transform:scale(1)}}
+}
+body #bt-spark-root .arena-signin-actions,body #bt-spark-root .arena-inbox-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding-top:12px}
+body #bt-spark-root :is(.arena-signin-actions,.arena-inbox-actions)>button{min-width:0;width:100%;margin:0}
+body #bt-spark-root.arena-notifications-layout{overflow:hidden!important}
+body #bt-spark-root.arena-notifications-layout .panel{display:flex!important;flex-direction:column;height:calc(100dvh - 24px)!important;max-height:calc(100dvh - 24px)!important;min-height:0;overflow:hidden!important}
+body #bt-spark-root.arena-notifications-layout #bt-spark-content{flex:1;min-height:0;display:flex;flex-direction:column}
+body #bt-spark-root.arena-notifications-layout .arena-inbox{flex:1;min-height:0;overflow-y:auto;align-content:start;overscroll-behavior:contain}
+body #bt-spark-root.arena-notifications-layout .arena-inbox-actions{flex:none}
+body #bt-spark-root .arena-detail-stats strong{overflow-wrap:anywhere}
+
+#quiz:not([lang="si"]) :is(.rc-si,.rc-title [lang="si"]),#quiz[lang="si"] :is(.rc-eng,.rc-title [lang="en"]){display:none}

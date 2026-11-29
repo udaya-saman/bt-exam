@@ -162,6 +162,7 @@
     const q=current();if(!q||complete)return;
     get('q-text').textContent=translated?q.siQ:q.q;
     get('q-text').lang=translated?'si':'en';
+    get('next-btn').textContent=translated?'ඊළඟ ප්‍රශ්නය →':'Next question →';
     get('opts').querySelectorAll('.opt-text').forEach((el,i)=>{
       el.textContent=translated?(q.siOpts[i]||q.opts[i]):q.opts[i];
       el.lang=translated?'si':'en';
@@ -180,8 +181,8 @@
     const type=timed?'timeout':correct?'correct':incorrect?'wrong':'';
     const card=create('div','result-card'+(type?' '+type+'-card':''));
     card.setAttribute('role','status');
-    card.append(create('div','rc-title'+(type?' '+type+'-t':''),timed?'⏰ කාලය ඉකුත් විය! (Time Expired!)':correct?'✅ නිවැරදියි! (Correct!)':incorrect?'❌ වැරදියි (Wrong)':'Suggested answer · යෝජිත පිළිතුර'));
-    card.append(create('div','rc-eng','Suggested answer: '+answerSummary(q)),create('div','rc-si',answerSummarySinhala(q)));
+    card.append(create('div','rc-title'+(type?' '+type+'-t':''),timed?(translated?'⏰ කාලය ඉකුත් විය!':'⏰ Time expired!'):correct?(translated?'✅ නිවැරදියි!':'✅ Correct!'):incorrect?(translated?'❌ වැරදියි':'❌ Wrong'):(translated?'යෝජිත පිළිතුර':'Suggested answer')));
+    card.append(translated?create('div','rc-si',answerSummarySinhala(q)):create('div','rc-eng','Suggested answer: '+answerSummary(q)));
     if(q.answer.review)card.append(create('p','aq-note','Check against the latest approved outlet SOP before relying on this proposed answer.'));
     if(q.answer.note)card.append(create('p','aq-note',q.answer.note));
     const sources=q.sources.map(id=>FILES.find(f=>f.id===id)?.name||id);
@@ -217,7 +218,7 @@
     get('prog-fill').style.width=Math.round(index/questions.length*100)+'%';
     get('translate-btn').hidden=false;
     get('next-btn').classList.remove('show');
-    get('next-btn').textContent='ඊළඟ ප්‍රශ්නය →';
+    get('next-btn').textContent='Next question →';
     get('result-area').replaceChildren();
     const opts=get('opts');opts.replaceChildren();
     if(!gradable(q)||q.answer.correct.length>1)opts.append(create('p','aq-instruction'));
@@ -259,7 +260,7 @@
   }
   function translate(){
     if(!started||complete||!current())return;
-    translated=!translated;updateLanguage();
+    translated=!translated;updateLanguage();if(finished)feedback(current());
   }
   function home(){
     if(!active())return;
@@ -275,6 +276,7 @@
       if(interval!==null){remaining=Math.max(0,Math.min(60,Math.ceil((deadline-Date.now())/1000)));stopTimer();}
       return;
     }
+    if(started&&!complete&&translated){translated=false;updateLanguage();if(finished)feedback(current());}
     if(loaded&&!started){begin();return;}
     if(started&&!finished&&!complete&&interval===null)startTimer();
   }

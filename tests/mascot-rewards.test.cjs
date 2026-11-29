@@ -7,13 +7,13 @@ const context={};vm.createContext(context);vm.runInContext(rewardsSource,context
 const rw=context.BTRewards;
 assert.ok(rw,'Rewards engine exported');
 const medals=rw.achievements({},'2026-11-13','2026-11-09');
-assert.equal(medals.length,18);
+assert.equal(medals.length,21);
 for(const medal of medals){
  const png=fs.readFileSync('images/achievements/'+medal.id+'.png');
  assert.equal(png.readUInt32BE(16),256);assert.equal(png.readUInt32BE(20),256);
  assert.equal(medal.unlocked,false);
 }
-assert.deepEqual(Array.from(medals.slice(-6),m=>m.target),[15000,750,21,3000,40,1000]);
+assert.deepEqual(Array.from(medals.slice(12,18),m=>m.target),[15000,750,21,3000,40,1000]);
 const daily={
  '2026-11-09':2,'2026-11-10':5,'2026-11-11':3,'2026-11-12':12,
  '2026-11-13':1
@@ -142,3 +142,15 @@ assert.equal(weeklyAt.unlocked,true);
 assert.equal(weeklyAt.percent,100);
 assert.equal(getMilestone({weeklyPoints:{'2026-11-02':5000}},'weekly-50').unlocked,false,'weekly goal uses current week only');
 console.log('Transparent PNGs, 10000/2000/500 achievement boundaries, rewards, streak and timer checks passed.');
+
+for(const target of [10,25,50]){
+ const history=Array.from({length:target},(_,i)=>({id:String(i),at:i+1,points:10}));
+ const run=rw.bestCorrectRun(history);
+ assert.equal(run,target);
+ const achievement=n=>rw.achievements({bestCorrectRun:n}).find(a=>a.id==='correct-streak-'+target);
+ assert.equal(achievement(run-1).unlocked,false);assert.equal(achievement(run).unlocked,true);
+ const interrupted=[...history,{id:'wrong',at:5.5,points:0}].reverse();
+ assert.equal(rw.bestCorrectRun(interrupted),target-5);
+ assert.equal(rw.bestCorrectRun(history,4),target-4);
+ assert.equal(rw.bestCorrectRun([...history,{id:'timeout',at:target+1,points:0}]),target);
+}

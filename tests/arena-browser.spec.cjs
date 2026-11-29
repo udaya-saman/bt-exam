@@ -181,7 +181,9 @@ test('Study Academy loads 57 PDF-based lessons and saves progress',async({page})
  await expect(page.locator('.pa-study-memory')).not.toHaveCount(0);
  await expect(page.locator('.pa-study-lesson-art img').first()).toBeVisible();
  await expect.poll(()=>page.locator('.pa-study-lesson-art img').first().evaluate(el=>el.complete&&el.naturalWidth===256)).toBe(true);
- await page.getByRole('button',{name:'Quick revision'}).click();
+ await language.click();await expect(page.locator('.pa-study-reader')).toHaveAttribute('lang','si');
+ await page.locator('.pa-study-lesson-footer .pa-study-next').last().click();
+ await expect(page.locator('.pa-revision-card')).toHaveAttribute('lang','en');
  await expect(page.locator('.pa-revision-card')).toBeVisible();
  await expect(page.locator('.pa-study-revision-art')).toHaveAttribute('src',trickImage);
  await page.getByRole('button',{name:'Reveal learning point'}).click();
@@ -357,7 +359,8 @@ test('Assessment practice all 86 questions: mixed formats, score isolation, time
     if(q.opts.length)invalid++;else written++;
     if(buttons.some(b=>!b.disabled))errors++;
     s.querySelector('.aq-action').click();
-    if(!get('result-area').querySelector('.rc-si')?.textContent)errors++;
+    if(get('result-area').querySelector('.rc-si')||!get('result-area').querySelector('.rc-eng')?.textContent)errors++;
+    get('translate-btn').click();if(!get('result-area').querySelector('.rc-si')?.textContent)errors++;
    }
    get('next-btn').click();
   }
@@ -538,6 +541,7 @@ test('Rank mascot stays visible for five seconds after a slow image download',as
  },display);
  const moment=page.locator('.arena-rank-moment');
  await expect(moment).toBeVisible();
+ await expect(moment.locator('img')).toHaveCSS('animation-name','arenaChampionPop');
  expect(await moment.locator('img').evaluate(image=>image.naturalWidth)).toBeGreaterThan(0);
  await page.waitForTimeout(4400);await expect(moment).toBeVisible();
  await expect(moment).toHaveCount(0,{timeout:1400});
@@ -586,6 +590,7 @@ test('Illustrated lesson layouts and revision image sizes match at phone and des
 test('Player card contact is round and gold at the bottom and absent from standings',async({page})=>{
  const app=require('node:fs').readFileSync('js/bt-spark.js','utf8');
  const fixture=app.slice(0,app.indexOf('if(!config||!config.apiKey'))+`
+  finishLoading();
   user={uid:'m1'};profile={uid:'m1',outlet:'Matara',username:'Player 1'};
   unsubscribe=()=>{};users=Array.from({length:26},(_,i)=>({uid:'m'+i,name:'Player '+i,outlet:'Matara',totalPoints:100-i,weeklyPoints:{[week()]:100-i}}));
   board();
@@ -623,6 +628,7 @@ test('Player card contact is round and gold at the bottom and absent from standi
 test('Outlet crown uses the selected period, a square medal, and the complete league',async({page})=>{
  const app=require('node:fs').readFileSync('js/bt-spark.js','utf8');
  const fixture=app.slice(0,app.indexOf('if(!config||!config.apiKey'))+`
+  finishLoading();
   user={uid:'one'};profile={uid:'one',outlet:'Matara',username:'One'};unsubscribe=()=>{};
   users=[['Matara',30,75],['Matara',50,85],['Galle',90,95],['Galle',10,25],['Tangalle',200,300]].map(([outlet,w,a],i)=>({
    uid:'p'+i,name:'P'+i,outlet,outletPoints:{[outlet]:a},outletAnswers:{[outlet]:1},outletWeeklyAnswers:{[week()+'__'+outlet]:1},outletWeeklyPoints:{[week()+'__'+outlet]:w}
@@ -649,7 +655,40 @@ test('Outlet crown uses the selected period, a square medal, and the complete le
   }
   const search=page.getByRole('textbox',{name:'Search outlet'});await search.fill('Tangalle');await expect(crown).toBeHidden();await expect(rows).toHaveCount(1);
   await search.fill('');await crown.click();await expect(page.getByText('OUTLET DETAILS',{exact:true})).toBeVisible();
+  const stats=page.locator('.arena-detail-stats');
+  expect(await stats.locator('small').allTextContents()).toEqual(['Rank','Average accuracy','Total points','Average points','Active players','Outlet Hero']);
+  await expect(stats.locator('strong').last()).toHaveText('P1');
   await page.evaluate(()=>window.BTExamUI.openBoard());await expect(page.getByRole('button',{name:'OUTLETS',exact:true})).toBeVisible();
   await expect(crown).toHaveCount(0);
  }
+});
+
+test('Loading, sign-in actions and notification scroll boundaries on a phone',async({page})=>{
+ const app=require('node:fs').readFileSync('js/bt-spark.js','utf8');
+ const fixture=app.slice(0,app.indexOf('if(!config||!config.apiKey'))+`
+  gate();
+  window.readyForTest=finishLoading;
+  window.notificationsForTest=()=>{
+   user={uid:'me'};profile={uid:'me',username:'Me',outlet:'Matara'};
+   inbox={items:()=>Array.from({length:50},(_,i)=>({text:'Update '+i,at:1700000000000+i,mascot:'pizza-correct.png'}))};
+   openNotifications();
+  };
+ })();`;
+ await page.setViewportSize({width:320,height:660});
+ await page.route('**/js/bt-spark.js',r=>r.fulfill({contentType:'text/javascript',body:fixture}));
+ await page.goto('http://127.0.0.1:8765/index.html');
+ const loading=page.getByRole('dialog',{name:'Loading Pizza Arena…'});
+ await expect(loading).toBeVisible();
+ await expect(loading.locator('img')).toHaveCSS('animation-name','arenaPizzaDance');
+ await page.evaluate(()=>readyForTest());await expect(loading).toHaveCount(0);
+ const create=page.getByRole('button',{name:'Create account',exact:true}),login=page.getByRole('button',{name:'SIGN IN',exact:true});
+ const a=await create.boundingBox(),b=await login.boundingBox();expect(a.y).toBe(b.y);expect(a.x+a.width).toBeLessThan(b.x);
+ await create.click();await expect(page.getByRole('button',{name:'REGISTER',exact:true})).toBeVisible();
+ await page.evaluate(()=>notificationsForTest());
+ const feed=page.locator('.arena-inbox'),heading=page.getByText('Your latest updates.'),actions=page.locator('.arena-inbox-actions');
+ const bounds=async()=>[(await heading.boundingBox()).y,(await actions.boundingBox()).y];
+ const before=await bounds();
+ await feed.evaluate(el=>el.scrollTop=el.scrollHeight);expect(await feed.evaluate(el=>el.scrollTop)).toBeGreaterThan(0);
+ expect(await bounds()).toEqual(before);expect(before[1]+(await actions.boundingBox()).height).toBeLessThanOrEqual(660);
+ await expect(feed.locator('li').last()).toBeInViewport();
 });

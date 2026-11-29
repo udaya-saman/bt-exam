@@ -375,6 +375,7 @@
    return block;
  }
  function revision(id){
+ lessonSinhala=false;
  const lesson=byId.get(id);if(!lesson)return;
  const cards=lesson.sections.flatMap((section,sectionIndex)=>section.keyPoints.map((_,i)=>({sectionIndex,i})));
  if(!cards.length)return;
@@ -412,6 +413,7 @@
 }
 
  function openLesson(id){
+   lessonSinhala=false;
    const lesson=byId.get(id);if(!lesson)return;current=id;global.ArenaNav?.visit('study:'+id,()=>openLesson(id));
    const root=userSelection();if(!root)return;
    navBar(root,'library');

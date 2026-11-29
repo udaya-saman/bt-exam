@@ -340,7 +340,7 @@ service cloud.firestore {
   }
   match /scoreEvents/{id} {
     allow get: if logged() && id.matches('^' + request.auth.uid + '_.*');
-    allow list: if false;
+    allow list: if mine(resource.data.uid);
     allow create: if logged()
       && request.resource.data.keys().hasOnly(['uid','paper','index','selected','points','remaining','attemptId','dayKey','weekKey','monthKey','outlet','outletWeekKey','outletMonthKey','activityDay','earnedAt','outletCredit','outletPeriod'])
       && request.resource.data.uid == request.auth.uid

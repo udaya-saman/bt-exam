@@ -16,8 +16,8 @@ assert.match(src,/place\.textContent=String\(outletView\?r.rank:places\.get\(r\)
 assert.match(css,/\.pg-standings-scroll\{[^}]*overflow-y:auto/);
 assert.match(css,/\.pg-board-footer\{[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
 assert.match(css,/\.panel\{[^}]*overflow:hidden!important/);
-assert.ok(html.includes('arena-polish-v43.css?v=4.7.27'));
-assert.ok(sw.includes('arena-polish-v43.css?v=4.7.27'));
+assert.ok(html.includes('arena-polish-v43.css?v=4.7.28'));
+assert.ok(sw.includes('arena-polish-v43.css?v=4.7.28'));
 assert.doesNotMatch(src,/The crown is waiting!/,'The empty crown waiting panel is removed');
 assert.ok(app.includes('if(boardOpen&&!root.hidden)board(true);'));
 function el(tag='div'){
@@ -81,6 +81,14 @@ assert(!find('arena-outlet-winner'));assert(!rows()[0].classList.contains('arena
 assert(!rows()[1].classList.contains('arena-outlet-champion'));
 assert.equal(find('pg-board-footer').children.length,2,'Outlet Arena navigation retained without a crown');
 
+ctx.ranked=()=>records;
+for(const rank of [1,2,3,4]){
+ ctx.user={uid:'u'+rank};vm.runInContext('outletView=false;board();',ctx);
+ for(const cell of find('pg-podium').children)assert(!cell.classList.contains('pg-you'));
+ const search=find('pg-board-search');search.value='Player '+rank;search.input();
+ const mine=rows()[0];assert.equal(mine.classList.contains('pg-you'),rank>3);
+ assert.equal(mine.children[2].children[0].textContent.endsWith(' · YOU'),rank>3);
+}
 const nav=fs.readFileSync('js/arena-navigation-ranks.js','utf8');
 assert.ok(css.includes('scrollbar-width:none!important'),'scrollbar chrome concealed');
 assert.ok(css.includes('*::-webkit-scrollbar{'),'WebKit scrollbar concealed');
