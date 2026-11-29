@@ -2,7 +2,7 @@
 (async()=>{
 'use strict';
 const config=window.BT_FIREBASE_CONFIG,VERSION='13.2.0';
-const APP_VERSION='4.7.20-arena';let latestUpdate=null;
+const APP_VERSION='4.7.21-arena';let latestUpdate=null;
 const OUTLETS=['Akuressa','Aluthgama','Ambalangoda','Embilipitiya','Galle','Karapitiya','Matara','Matara 02','Megalle','Monaragala','Tangalle','Unawatuna','Welipenna A','Welipenna B','Other'];
 const RESERVED=new Set(['indika','udaya']);
 const rankEligible=p=>p&&p.outlet!=='Other'&&!RESERVED.has(String(p.username||p.name||'').toLowerCase())&&!p.isAdmin;
@@ -26,7 +26,7 @@ async function readSessionDoc(ref,optional=false){
 const valid=name=>/^[A-Za-z0-9._-]{3,24}$/.test(name);
 const $=selector=>document.querySelector(selector);
 const clean=(v)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let A,F,auth,db,user=null,profile=null,admins=false,active=null,users=[],requests=[],unsubscribe=null,unsubscribeAdmin=null,unsubscribeProfile=null,syncTask=null,syncTaskUid=null,syncIssue='',previousRank=null,boardOpen=false,showAllPlayers=false,rankNotice='';
+let A,F,auth,db,user=null,profile=null,admins=false,active=null,users=[],requests=[],unsubscribe=null,unsubscribeAdmin=null,unsubscribeProfile=null,syncTask=null,syncTaskUid=null,syncIssue='',boardOpen=false,showAllPlayers=false;
 const root=document.createElement('div');root.id='bt-spark-root';root.hidden=true;document.body.append(root);
 const style=document.createElement('style');style.textContent='#bt-spark-root{position:fixed;inset:0;z-index:2147483000;background:#0a163ab8;display:grid;place-items:center;padding:12px;box-sizing:border-box;font:15px Arial,sans-serif;color:#26344a}#bt-spark-root[hidden]{display:none}#bt-spark-root .panel{background:white;border-radius:17px;width:min(100%,540px);max-height:calc(100dvh - 24px);overflow:auto;padding:20px;box-sizing:border-box;box-shadow:0 15px 50px #0003}#bt-spark-root h2{font-size:22px;color:#21306b;margin:0 0 8px}#bt-spark-root p{font-size:13px;color:#63748b;line-height:1.45}#bt-spark-root label{display:block;font-weight:700;margin:12px 0 4px;font-size:12px}#bt-spark-root input,#bt-spark-root select{display:block;padding:11px;border-radius:10px;border:1px solid #cbd6e3;width:100%;box-sizing:border-box;font:inherit}#bt-spark-root button{padding:10px 13px;margin:6px 4px 4px 0;background:#0b71b4;color:white;border:0;border-radius:9px;font-weight:750;cursor:pointer}#bt-spark-root button.alt{background:#e8f0f9;color:#21306b}#bt-spark-root .err{color:#c00}#bt-spark-root .entry{padding:11px 0;border-bottom:1px solid #e5eaf0;display:flex;justify-content:space-between;gap:12px}#bt-spark-dock{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:2147482000;background:#21306b;color:white;border:0;border-radius:30px;padding:11px 14px;font-weight:800}';document.head.append(style);
 const dock=document.createElement('button');dock.id='bt-spark-dock';dock.textContent='🏆 Leaderboard';dock.onclick=()=>show('board');document.body.append(dock);
@@ -171,15 +171,24 @@ function gate(mode='login',message){
 async function register(name,password,outlet){
  const created=await provisionAccount(name,password,outlet,auth,db);await session(created);
 }
+async function membershipAvailable(targetDb){
+ try{await F.getDocFromServer(F.doc(targetDb,'membershipEvents','capability'));return true;}
+ catch(e){if(e.code==='permission-denied')return false;throw e;}
+}
+function writeMembership(tx,targetDb,uid,kind,name){
+ tx.set(F.doc(targetDb,'membershipEvents',kind+'_'+uid),{uid,kind,name,at:F.serverTimestamp()});
+}
 async function provisionAccount(name,password,outlet,targetAuth,targetDb){
  if(!valid(name)||password.length<8||!OUTLETS.includes(outlet))throw Error('Username must have 3–24 letters, numbers, dots, dashes or underscores; password 8+ characters.');
  const authEmail='bt-'+rand()+'@users.bt-exam.example.com';
  const created=await A.createUserWithEmailAndPassword(targetAuth,authEmail,password);
  try{
+  const publish=await membershipAvailable(targetDb);
   await F.runTransaction(targetDb,async tx=>{
    const reg=F.doc(targetDb,'usernames',norm(name)),u=F.doc(targetDb,'users',created.user.uid);
    if((await tx.get(reg)).exists())throw Error('Username already taken.');
    tx.set(reg,{uid:created.user.uid,authEmail});
+   if(publish)writeMembership(tx,targetDb,created.user.uid,'joined',name);
    tx.set(u,{uid:created.user.uid,username:name,usernameLower:norm(name),outlet,avatar:'',totalPoints:0,totalAnswers:0,weeklyPoints:{},monthlyPoints:{},outletPoints:{},outletWeeklyPoints:{},outletMonthlyPoints:{},outletAnswers:{},outletWeeklyAnswers:{},outletMonthlyAnswers:{},correctAnswers:0,dailyActivity:{},rapidCorrectStreak:0,reviewSuggested:false,lastEventId:'',createdAt:F.serverTimestamp(),updatedAt:F.serverTimestamp()});
   });
  }catch(e){try{await A.deleteUser(created.user)}catch(_){}throw e;}
@@ -469,7 +478,7 @@ function ranked(period='weekly',outletView=false){
  if(!outletView)list=users.filter(rankEligible).map(u=>({name:u.name,outlet:u.outlet,avatar:u.avatar,uid:u.uid,rankEpoch:u.scoreResetAt?.toMillis?.()||0,correctAnswers:Number(u.correctAnswers||0),totalAnswers:publicAnswerCount(u),dailyActivity:u.dailyActivity||{},lifetimePoints:Number(u.totalPoints||0),score:period==='weekly'?Number(u.weeklyPoints?.[w]||0):Number(u.totalPoints||0)}));
  else list=OUTLETS.filter(name=>name!=='Other').map(name=>{
   let sum=0,people=0;for(const u of users.filter(rankEligible)){const key=period==='weekly'?w+'__'+name:name;const ans=period==='weekly'?Number(u.outletWeeklyAnswers?.[key]||0):Number(u.outletAnswers?.[key]||0);sum+=period==='weekly'?Number(u.outletWeeklyPoints?.[key]||0):Number(u.outletPoints?.[key]||0);if(ans>0)people++;}
-  return{name,score:people?Math.round(sum/people):0,people};
+  return{name,totalPoints:sum,score:people?Math.round(sum/people):0,people};
  });
  list.sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name));
  let position=0,last=-1;return list.map((entry,i)=>{if(entry.score!==last)position=i+1;last=entry.score;return{...entry,rank:position}});
@@ -534,7 +543,10 @@ function celebrateAchievements(p,crown=false){
   const raw=localStorage.getItem(key);const seen=new Set(raw?JSON.parse(raw):[]);
   const newly=entries.filter(a=>!seen.has(a.id));
   entries.forEach(a=>seen.add(a.id));localStorage.setItem(key,JSON.stringify([...seen]));
-  if(raw&&newly.length)mascotToast('ACHIEVEMENT UNLOCKED',newly.map(a=>a.label).join(' · '),'pizza-champ.png');
+  if(raw&&newly.length){
+   for(const a of newly)inbox?.add(key+':'+a.id,'Achievement earned: '+a.label+'.','pizza-champ.png');
+   paintInbox();mascotToast('ACHIEVEMENT UNLOCKED',newly.map(a=>a.label).join(' · '),'pizza-champ.png');
+  }
  }catch(_){}
 }
 
@@ -562,9 +574,10 @@ function board(keepScroll=false){
  if(winners.length){const group=document.createElement('div');podium=group;group.className='pg-podium';for(const [i,r] of winners.entries()){
   const cell=document.createElement('div');cell.className='pg-podium-item arena-rank-'+(i+1)+(outletView?'':' arena-player-podium');attachPlayerDetails(cell,r);if(outletView&&i===0&&r.score>0)cell.classList.add('arena-outlet-champion');if(i===0){const first=document.createElement('span');first.className='arena-first-rank';first.textContent='1';first.setAttribute('aria-hidden','true');cell.append(first);}const badge=document.createElement('div');badge.textContent=({1:'🥇',2:'🥈',3:'🥉'})[i+1]||'';badge.style.fontSize='23px';cell.append(badge);
   if(!outletView){const picture=document.createElement('img');picture.src=(typeof r.avatar==='string'&&r.avatar.startsWith('data:image/png')?r.avatar:'./images/default-avatar.png');picture.alt='';picture.onerror=()=>picture.src='./images/default-avatar.png';cell.append(picture);}
-  const who=document.createElement('strong');who.textContent=r.name;const points=document.createElement('small');points.textContent=r.score+' PTS';cell.append(who,points);group.append(cell);
+  const who=document.createElement('strong');who.textContent=r.name;if(!outletView&&r.uid===user?.uid){cell.classList.add('pg-you');who.textContent+=' · YOU';}const points=document.createElement('small');points.textContent=r.score+' PTS';cell.append(who,points);
+  if(outletView&&i===0){const label=document.createElement('span');label.className='arena-crown-label';label.textContent='👑 Crown Leader';cell.append(label);}
+  group.append(cell);
  }box.append(group);}
- if(outletView){const crown=records.find(v=>v.people>=2);if(crown){const status=document.createElement('div');status.className='pg-private';status.textContent='👑 Crown leader: '+crown.name+' · '+crown.score+' average points';box.append(status);}}
  const section=document.createElement('div');section.className='pg-section';section.textContent=outletView?'OUTLET LEAGUE':'PLAYER STANDINGS';box.append(section);
 
  const standings=document.createElement('div');standings.className='pg-standings-scroll';
@@ -580,7 +593,7 @@ function board(keepScroll=false){
  const own=records.find(r=>r.uid===user?.uid);
  if(!query&&!outletView&&!showAllPlayers&&own&&!winners.includes(own)&&!shown.some(r=>r.uid===own.uid))shown.push(own);
  for(const r of shown){
-  const card=document.createElement('div');card.className='pg-leader-card '+(outletView?'arena-rank-'+r.rank:'arena-player-standing');attachPlayerDetails(card,r);if(outletView&&r.score>0&&(r===records[0]||r===winners[0]))card.classList.add('arena-outlet-champion');if(r.uid===user?.uid)card.classList.add('pg-you');
+  const card=document.createElement('div');card.className='pg-leader-card '+(outletView?'arena-rank-'+r.rank:'arena-player-standing');attachPlayerDetails(card,r);if(outletView&&r.score>0&&(r===records[0]||r===winners[0]))card.classList.add('arena-outlet-champion');if(!outletView&&r.uid===user?.uid)card.classList.add('pg-you');
   const place=document.createElement('span');place.className='pg-place';place.textContent=String(places.get(r));card.append(place);
   if(!outletView){const pic=document.createElement('img');pic.className='pg-avatar';pic.src=(typeof r.avatar==='string'&&r.avatar.startsWith('data:image/png')?r.avatar:'./images/default-avatar.png');pic.alt='';pic.onerror=()=>pic.src='./images/default-avatar.png';card.append(pic);}
   const who=document.createElement('div');who.className='pg-person';const title=document.createElement('strong');title.textContent=r.name+(r.uid===user?.uid?' · YOU':'');const caption=document.createElement('small');caption.textContent=outletView?r.people+' active players':r.outlet;who.append(title,caption);card.append(who);
@@ -613,8 +626,11 @@ function playerDetails(uid){
  const r=ranked('alltime').find(x=>x.uid===uid);if(!r)return;
  const selected=ranked(period).find(x=>x.uid===uid);boardOpen=false;
  const box=open('PLAYER DETAILS','',()=>playerDetails(uid));root.classList.add('arena-board-mode','arena-player-details-mode');root.querySelector('.panel>p')?.remove();
- const panel=document.createElement('div');panel.className='arena-player-detail';const ribbon=document.createElement('div');ribbon.className='arena-detail-ribbon';ribbon.textContent='✦ PIZZA ARENA PLAYER';
- const avatar=document.createElement('img');avatar.src=r.avatar?.startsWith('data:image/png')?r.avatar:'./images/default-avatar.png';avatar.alt='';if(ranked('weekly').some(p=>p.uid===uid&&p.rank===1&&p.score>0))avatar.classList.add('arena-weekly-champion');avatar.onerror=()=>{avatar.onerror=null;avatar.src='./images/default-avatar.png';};
+ const panel=document.createElement('div');panel.className='arena-player-detail';const ribbon=document.createElement('div');ribbon.className='arena-detail-ribbon';const weeklyWinner=ranked('weekly').some(p=>p.uid===uid&&p.rank===1&&p.score>0);
+ const lifetimeWinner=r.rank===1&&r.score>0;
+ const championPeriod=weeklyWinner&&lifetimeWinner?period:weeklyWinner?'weekly':lifetimeWinner?'alltime':null;
+ ribbon.textContent=championPeriod?(championPeriod==='weekly'?'This week':'All time')+' PIZZA ARENA CHAMPION':'✦ PIZZA ARENA PLAYER';
+ const avatar=document.createElement('img');avatar.src=r.avatar?.startsWith('data:image/png')?r.avatar:'./images/default-avatar.png';avatar.alt='';if(championPeriod)avatar.classList.add('arena-weekly-champion');avatar.onerror=()=>{avatar.onerror=null;avatar.src='./images/default-avatar.png';};
  const name=document.createElement('h3');name.textContent=r.name;
  const outlet=document.createElement('p');outlet.textContent=r.outlet;
  const stats=document.createElement('div');stats.className='arena-detail-stats';
@@ -646,17 +662,75 @@ function outletDetails(name){
    else if(n===publicAnswerCount(u))rates.push((u.correctAnswers||0)/n);
  }
  const accuracy=!entry.people?'—':rates.length===entry.people?answerAccuracy(rates.reduce((sum,n)=>sum+n,0),rates.length):'History incomplete';
- for(const [label,value] of [['Active players',entry.people],['Average accuracy',accuracy],['Average points',entry.score]]){
+ for(const [label,value] of [['Active players',entry.people],['Average accuracy',accuracy],['Average points',entry.score],['Rank',entry.rank],['Total points',entry.totalPoints]]){
    const tile=document.createElement('div'),num=document.createElement('strong'),caption=document.createElement('small');num.textContent=value;caption.textContent=label;tile.append(num,caption);stats.append(tile);
  }
  const actions=document.createElement('div');actions.className='arena-detail-actions';const back=btn('Back to leaderboard',()=>window.ArenaNav?.back(),true);back.classList.add('arena-detail-back');actions.append(back);panel.append(ribbon,title,stats);box.append(panel,actions);
 }
-function showRankMascot(before,rank){
- const event=window.ArenaRankHistory?.change(before,rank);if(!event)return;
- const box=open(event.title,event.text,()=>showRankMascot(before,rank));
- const pic=document.createElement('img');pic.className='pg-celebration';pic.src='./images/mascot/'+event.mascot;pic.alt=event.title;box.prepend(pic);
- const msg=document.createElement('div');msg.className='pg-private';msg.textContent='CURRENT WEEKLY RANK · '+rank;box.append(msg,btn('LET’S GO!',close));
+let inbox=null,rankGap=true,feedStops=[],feedNode=null;
+function stopInbox(){
+ for(const stop of feedStops)stop();
+ feedStops=[];feedNode=null;inbox=null;rankGap=true;
+ document.querySelector('.arena-rank-moment')?.remove();
 }
+function startInbox(uid){
+ if(inbox?.uid===uid)return;
+ stopInbox();inbox=window.ArenaInbox.open(uid,localStorage);
+ inbox.version(APP_VERSION,latestUpdate);
+ const owner=inbox;
+ function subscribe(query,read){
+  feedStops.push(F.onSnapshot(query,snapshot=>{
+   if(owner!==inbox||snapshot.metadata?.hasPendingWrites)return;
+   for(const doc of snapshot.docs)read(doc.id,doc.data());
+   paintInbox();
+  },error=>console.info('Notification feed unavailable:',error.code)));
+ }
+ const joined=profile.createdAt;
+ const feed=F.collection(db,'membershipEvents');
+ subscribe(joined?F.query(feed,F.where('at','>=',joined),F.orderBy('at','desc'),F.limit(100)):F.query(feed,F.orderBy('at','desc'),F.limit(100)),(id,item)=>{
+  owner.add('member:'+id,item.name+(item.kind==='joined'?' joined Pizza Arena.':' was removed from Pizza Arena.'),item.kind==='joined'?'pizza-welcome.png':'pizza-private.png',item.at.toMillis());
+ });
+ subscribe(F.query(F.collection(db,'outletRequests'),F.where('uid','==',uid)),(id,item)=>{
+  if(item.status==='approved'||item.status==='rejected')owner.add('decision:'+id,'Your outlet-change request from '+item.from+' to '+item.to+' was '+(item.status==='approved'?'approved.':'declined.'),item.status==='approved'?'pizza-correct.png':'pizza-private.png',item.reviewedAt?.toMillis?.()||item.createdAt.toMillis());
+ });
+}
+function paintInbox(){
+ if(!feedNode?.isConnected||!inbox)return;
+ feedNode.replaceChildren();
+ for(const item of inbox.items()){
+  const row=document.createElement('li'),image=document.createElement('img'),copy=document.createElement('div'),message=document.createElement('strong'),time=document.createElement('time');
+  image.src='./images/mascot/'+item.mascot;image.alt='';image.width=42;image.height=42;
+  message.textContent=item.text;time.dateTime=new Date(item.at).toISOString();time.textContent=new Date(item.at).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'});
+  copy.append(message,time);row.append(image,copy);feedNode.append(row);
+ }
+ if(!feedNode.children.length){const empty=document.createElement('li');empty.textContent='No new notifications.';feedNode.append(empty);}
+}
+function observeStandings(){
+ if(!inbox||inbox.uid!==user?.uid)return;
+ const leaders={},ranks={};
+ for(const boardPeriod of ['weekly','alltime']){
+  const label=boardPeriod==='weekly'?'Weekly':'All-time';
+  const players=ranked(boardPeriod),outlets=ranked(boardPeriod,true);
+  leaders[label+' player leaderboard']=players.filter(p=>p.rank===1&&p.score>0).map(p=>({id:p.uid,name:p.name}));
+  const eligible=outlets.filter(o=>o.people>=2&&o.score>0);
+  const contest=eligible.length?eligible:outlets.filter(o=>o.score>0);
+  leaders[label+' outlet leaderboard']=contest.filter(o=>o.score===contest[0].score).map(o=>({id:o.name,name:o.name}));
+  ranks[boardPeriod]=players.find(p=>p.uid===user.uid&&p.score>0)?.rank||null;
+ }
+ const event=inbox.observe({week:week(),epoch:rankEpoch(user.uid),ranks,leaders},rankGap||!navigator.onLine,window.ArenaRankHistory.change);
+ rankGap=false;
+ if(event&&!document.hidden)showRankMascot(event);
+ paintInbox();
+}
+function showRankMascot(event){
+ document.querySelector('.arena-rank-moment')?.remove();
+ const overlay=document.createElement('div');overlay.className='arena-rank-moment';overlay.setAttribute('role','status');
+ const image=document.createElement('img');image.src='./images/mascot/'+event.mascot;image.alt=event.title+' '+event.text;
+ overlay.append(image);document.body.append(overlay);
+ if(event.kind==='champion')window.playArenaWin?.();
+ setTimeout(()=>overlay.remove(),3000);
+}
+
 function monthly(){
  const d=Number(day().slice(8)),p=day().slice(0,7),previous=new Date(Date.UTC(Number(p.slice(0,4)),Number(p.slice(5,7))-2,1)).toISOString().slice(0,7);
  if(d<4||!user||!users.length)return;
@@ -666,11 +740,12 @@ function monthly(){
 }
 function listen(){
  if(unsubscribe)return;
+ const uid=user?.uid;
  unsubscribe=F.onSnapshot(F.collection(db,'publicRanks'),{includeMetadataChanges:true},snap=>{
+  if(user?.uid!==uid)return;
   users=snap.docs.map(d=>d.data()).filter(rankEligible);
-  if(!snap.metadata?.fromCache&&!snap.metadata?.hasPendingWrites){rankSnapshotReady=true;window.ArenaRankHistory?.observe(ranked('alltime'));rememberOwnRank();const leader=ranked('weekly',true).find(x=>x.people>=2);celebrateAchievements(profile,!!(rankEligible({...profile,isAdmin:admins})&&leader?.name===profile?.outlet));}const mine=ranked().find(x=>x.uid===user?.uid)?.rank||null;
-  if(!snap.metadata?.fromCache&&!snap.metadata?.hasPendingWrites&&previousRank!==null&&mine&&mine!==previousRank){const risen=mine<previousRank;rankNotice=mine===1?'champion':previousRank===1?'dethroned':risen?'up':'down';const ev=window.ArenaRankHistory?.change(previousRank,mine);if(ev)mascotToast(ev.title,ev.text,ev.mascot);}
-  if(!snap.metadata?.fromCache&&!snap.metadata?.hasPendingWrites)previousRank=mine;
+  if(!snap.metadata?.fromCache&&!snap.metadata?.hasPendingWrites){rankSnapshotReady=true;window.ArenaRankHistory?.observe(ranked('alltime'));rememberOwnRank();const leader=ranked('weekly',true).find(x=>x.people>=2);celebrateAchievements(profile,!!(rankEligible({...profile,isAdmin:admins})&&leader?.name===profile?.outlet));observeStandings();}
+  else if(snap.metadata?.fromCache&&!snap.metadata.hasPendingWrites)rankGap=true;
   if(boardOpen&&!root.hidden)board(true);
   if(root.hidden&&!$('#quiz')?.classList.contains('active')&&!$('#assessment-practice')?.classList.contains('active'))monthly();
  },err=>console.warn('Leaderboard listener',err));
@@ -923,13 +998,7 @@ function viewSyncHealth(){
 function openNotifications(){
  if(!user||!profile){gate();return;}
  const box=open('NOTIFICATIONS','Your latest updates.',openNotifications);
- const content=document.createElement('div');content.className='pg-private';
- if(admins&&requests.length){content.textContent=requests.length+' outlet '+(requests.length===1?'request needs':'requests need')+' your attention.';}
- else if(getQueue().length){content.textContent=pendingDescription();}
- else {content.textContent='No new notifications.';}
- box.append(content);
- if(admins&&requests.length)box.append(btn('Manage',adminPanel));
- if(getQueue().length)box.append(btn('Sync',async()=>{await requestSync();openNotifications();}));
+ feedNode=document.createElement('ul');feedNode.className='arena-inbox';box.append(feedNode);paintInbox();
  box.append(btn('My Player Card',profilePanel),btn('Close',close));
 }
 window.BTExamUI={
@@ -1119,6 +1188,7 @@ async function confirmUserRemoval(person){
   try{
    const credential=A.EmailAuthProvider.credential(user.email,password.value);
    await A.reauthenticateWithCredential(user,credential);
+   const publish=await membershipAvailable(db);
    await F.runTransaction(db,async tx=>{
     const personRef=F.doc(db,'users',person.uid),rankRef=F.doc(db,'publicRanks',person.uid),
       regRef=F.doc(db,'usernames',norm(person.username)),blockRef=F.doc(db,'accountBlocks',person.uid),
@@ -1130,6 +1200,7 @@ async function confirmUserRemoval(person){
        throw Error('User is already removed or protected.');
     if(!registry.exists()||registry.data().uid!==person.uid)throw Error('Username registry mismatch. Nothing was removed.');
     tx.set(blockRef,{uid:person.uid,username:account.data().username,blockedBy:user.uid,blockedAt:F.serverTimestamp(),reason:'admin_removed'});
+    if(publish)writeMembership(tx,db,person.uid,'removed',account.data().username);
     tx.delete(personRef);tx.delete(regRef);if(rank.exists())tx.delete(rankRef);tx.delete(F.doc(db,'outletRankArchives',person.uid));
    });
    box.replaceChildren();
@@ -1201,8 +1272,14 @@ async function seedKeys(){
 }
 function show(view){if(!user||!profile){gate();return;}if(view==='board')board();else if(view==='admin'&&admins)adminPanel();else profilePanel();}
 async function session(u){
- if(user?.uid!==u?.uid)syncIssue='';
- user=u; if(!u){if(unsubscribe){unsubscribe();unsubscribe=null;}if(unsubscribeAdmin){unsubscribeAdmin();unsubscribeAdmin=null;}if(unsubscribeProfile){unsubscribeProfile();unsubscribeProfile=null;}profile=null;active=null;users=[];requests=[];admins=false;previousRank=null;rankSnapshotReady=false;cloudRank.clear();rankCloudUnavailable=false;gate();return;}
+ if(user?.uid!==u?.uid){
+  syncIssue='';stopInbox();
+  if(unsubscribe){unsubscribe();unsubscribe=null;}
+  if(unsubscribeAdmin){unsubscribeAdmin();unsubscribeAdmin=null;}
+  if(unsubscribeProfile){unsubscribeProfile();unsubscribeProfile=null;}
+  rankSnapshotReady=false;
+ }
+ user=u; if(!u){if(unsubscribe){unsubscribe();unsubscribe=null;}if(unsubscribeAdmin){unsubscribeAdmin();unsubscribeAdmin=null;}if(unsubscribeProfile){unsubscribeProfile();unsubscribeProfile=null;}profile=null;active=null;users=[];requests=[];admins=false;rankSnapshotReady=false;cloudRank.clear();rankCloudUnavailable=false;gate();return;}
  try{
   // Offline access is only for the authenticated Firebase user restored by persistence.
   if(auth?.currentUser?.uid!==u.uid)return;
@@ -1223,7 +1300,7 @@ async function session(u){
   if(admins){if(unsubscribeAdmin)unsubscribeAdmin();let sawRequests=false;let previousIds=new Set();unsubscribeAdmin=F.onSnapshot(F.query(F.collection(db,'outletRequests'),F.where('status','==','pending')),s=>{requests=s.docs.map(d=>({id:d.id,...d.data()}));const ids=new Set(requests.map(r=>r.id));if(sawRequests&&requests.some(r=>!previousIds.has(r.id)))note('New outlet-change request requires approval.');if(!sawRequests&&requests.length)note('You have '+requests.length+' pending outlet requests.');previousIds=ids;sawRequests=true;});}
   try{active=JSON.parse(localStorage.getItem(akey())||'null')}catch(_){active=null}
   if(unsubscribeProfile)unsubscribeProfile();unsubscribeProfile=F.onSnapshot(F.doc(db,'users',u.uid),d=>{if(d.exists()&&auth?.currentUser?.uid===u.uid){const resetChanged=(profile?.scoreResetAt?.toMillis?.()||0)!==(d.data().scoreResetAt?.toMillis?.()||0);profile={...d.data(),uid:u.uid};if(resetChanged&&!root.hidden&&root.classList.contains('arena-profile-mode'))profilePanel();rememberUsername(profile.username);if(!d.metadata?.hasPendingWrites&&!d.metadata?.fromCache)celebrateAchievements(profile);}});
-  close();celebrateAchievements(profile);if(typeof checkSavedSession==='function')checkSavedSession();restoreCloudSession();sync();if(!unsubscribe)listen();
+  startInbox(u.uid);close();celebrateAchievements(profile);if(typeof checkSavedSession==='function')checkSavedSession();restoreCloudSession();sync();if(!unsubscribe)listen();
  }catch(e){gate('setup',!navigator.onLine?'Turn on mobile data or connect to Wi-Fi once to load your player card on this device.':errorMessage(e));}
 }
 async function checkForUpdates(){
@@ -1236,7 +1313,7 @@ async function checkForUpdates(){
    for(let i=1;i<=3;i++){if(Number(a[i])!==Number(b[i]))return Number(a[i])>Number(b[i]);}
    return false;
  };
- latestUpdate=newer(v,APP_VERSION)?v:null;promptUpdate();
+ latestUpdate=newer(v,APP_VERSION)?v:null;inbox?.version(APP_VERSION,latestUpdate);paintInbox();promptUpdate();
  }catch(e){console.info('Update check unavailable:',e.message);}
 }
 function promptUpdate(){
@@ -1293,7 +1370,8 @@ window.addEventListener('online',async()=>{
  }
  sync();checkForUpdates();
 });
-window.addEventListener('offline',refreshVisiblePlayerCard);
+window.addEventListener('storage',event=>{if(inbox&&event.key==='bt-arena-inbox-v1:'+inbox.uid)paintInbox();});
+window.addEventListener('offline',()=>{rankGap=true;refreshVisiblePlayerCard();});
 setInterval(sync,60000);setInterval(checkForUpdates,1800000);setTimeout(checkForUpdates,20000);
 if(!config||!config.apiKey||config.apiKey.startsWith('REPLACE_')){dock.onclick=()=>gate('setup','The leaderboard is not ready yet. Please try again later.');dock.textContent='🏆 Leaderboard (setup)';return;}
 try{

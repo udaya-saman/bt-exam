@@ -66,6 +66,25 @@ async function run(){
     return 'saved';
    });
   };
+  {
+   const uid='membership-fixture',name='NewPlayer',email='member@example.test';
+   const memberDb=env.authenticatedContext(uid,{email}).firestore();
+   const {writeBatch,serverTimestamp}=require('firebase/firestore');
+   const batch=writeBatch(memberDb);
+   batch.set(doc(memberDb,'usernames',name.toLowerCase()),{uid,authEmail:email});
+   batch.set(doc(memberDb,'users',uid),initial(uid,name,'Other'));
+   batch.set(doc(memberDb,'membershipEvents','joined_'+uid),{uid,name,kind:'joined',at:serverTimestamp()});
+   await batch.commit();
+   const observer=env.authenticatedContext(profiles[1][0]).firestore();
+   assert.equal((await getDoc(doc(observer,'membershipEvents','joined_'+uid))).data().name,name);
+   await env.withSecurityRulesDisabled(ctx=>setDoc(doc(ctx.firestore(),'admins','membership-admin'),{enabled:true}));
+   const adminDb=env.authenticatedContext('membership-admin').firestore(),remove=writeBatch(adminDb);
+   remove.set(doc(adminDb,'accountBlocks',uid),{uid,username:name,blockedBy:'membership-admin',blockedAt:serverTimestamp(),reason:'admin_removed'});
+   remove.delete(doc(adminDb,'users',uid));remove.delete(doc(adminDb,'usernames',name.toLowerCase()));
+   remove.set(doc(adminDb,'membershipEvents','removed_'+uid),{uid,name,kind:'removed',at:serverTimestamp()});
+   await remove.commit();
+   assert.equal((await getDoc(doc(observer,'membershipEvents','removed_'+uid))).data().kind,'removed');
+  }
   const checkDb=env.authenticatedContext('test-matara-player').firestore();
   const missing=await getDoc(doc(checkDb,'syncChecks','daily-v4714'));assert.equal(missing.exists(),false);
   assert.equal((await getDoc(doc(checkDb,'syncKeyChecks','paper1_0'))).exists(),false);

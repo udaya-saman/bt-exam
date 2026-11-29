@@ -143,3 +143,7 @@
 .pa-study-lesson-footer.pa-revision-actions{display:grid;grid-template-columns:1fr 1fr;align-items:stretch;width:100%;margin:4px 0 0;padding:0}
 .pa-revision-actions button{margin:0;min-width:0;padding:9px 8px}
 .pa-revision-actions .pa-study-next{grid-column:2}
+
+#study-select .pa-study-stages li::before{display:none}
+#study-select .pa-study-stages li[data-number]::before{display:grid;content:attr(data-number)}
+#study-select .pa-study-stages .pa-study-illustration{align-self:end}
