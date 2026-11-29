@@ -2,7 +2,7 @@
 (async()=>{
 'use strict';
 const config=window.BT_FIREBASE_CONFIG,VERSION='13.2.0';
-const APP_VERSION='4.7.23-arena';let latestUpdate=null;
+const APP_VERSION='4.7.24-arena';let latestUpdate=null;
 const OUTLETS=['Akuressa','Aluthgama','Ambalangoda','Embilipitiya','Galle','Karapitiya','Matara','Matara 02','Megalle','Monaragala','Tangalle','Unawatuna','Welipenna A','Welipenna B','Other'];
 const RESERVED=new Set(['indika','udaya']);
 const rankEligible=p=>p&&p.outlet!=='Other'&&!RESERVED.has(String(p.username||p.name||'').toLowerCase())&&!p.isAdmin;
@@ -552,21 +552,20 @@ function celebrateAchievements(p,crown=false){
 }
 
 let period='weekly',outletView=false;
-function addBoardContact(standings,footer,search){
+function addProfileContact(box){
  const photo='./images/udaya-saman.jpg';
  const trigger=document.createElement('button');
  trigger.type='button';trigger.className='arena-contact-trigger';trigger.hidden=true;
  trigger.setAttribute('aria-label','Contact Udaya Saman');trigger.setAttribute('aria-haspopup','dialog');
  const portrait=document.createElement('img');portrait.src=photo;portrait.alt='';portrait.draggable=false;
- trigger.append(portrait);footer.append(trigger);
+ trigger.append(portrait);box.append(trigger);
  const update=()=>{
-  const atBottom=standings.clientHeight>0&&standings.scrollHeight-standings.clientHeight-standings.scrollTop<=1;
-  trigger.hidden=!atBottom;footer.classList.toggle('has-contact',atBottom);
+  const atBottom=root.clientHeight>0&&root.scrollHeight-root.clientHeight-root.scrollTop<=1;
+  trigger.hidden=!atBottom;
  };
- const observer=new ResizeObserver(update);observer.observe(standings);
- standings.addEventListener('scroll',update,{passive:true});
- search.addEventListener('input',update);
- stopContactWatch=()=>observer.disconnect();
+ const observer=new ResizeObserver(update);observer.observe(root);observer.observe(box);
+ root.addEventListener('scroll',update,{passive:true});
+ stopContactWatch=()=>{observer.disconnect();root.removeEventListener('scroll',update);};
  update();
  trigger.onclick=()=>{
   const dialog=document.createElement('dialog');dialog.className='arena-contact-dialog';
@@ -579,11 +578,10 @@ function addBoardContact(standings,footer,search){
     <a href="tel:+94778745098" aria-label="Call Udaya Saman on 077 8745098"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.24c1.1.36 2.3.54 3.6.54a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.24.18 2.45.54 3.57a1 1 0 0 1-.25 1.02z"/></svg>077 8745098</a>
     <a href="https://wa.me/94719698799" aria-label="WhatsApp Udaya Saman on 0719698799"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M21.5 11.7a9.5 9.5 0 0 1-14 8.4L2 21.5l1.5-5.2a9.5 9.5 0 1 1 18-4.6Z"/><path d="M8.4 6.6c-.7 0-1.6.9-1.6 2.2 0 2.9 4.5 7.6 7.9 7.6 1.2 0 2.2-.8 2.4-1.9l-2.7-1.4-.9 1c-1.3-.4-3-1.8-3.7-3.2l.8-1.1-1.2-3.1z"/></svg>0719698799</a>
    </div>`;
-  const dismiss=btn('Close',()=>dialog.close(),true);dialog.append(dismiss);footer.parentElement.append(dialog);
-  boardOpen=false;
+  const dismiss=btn('Close',()=>dialog.close(),true);dialog.append(dismiss);box.append(dialog);
   dialog.addEventListener('close',()=>{
    dialog.remove();
-   if(footer.isConnected){board(true);root.querySelector('.arena-contact-trigger:not([hidden])')?.focus({preventScroll:true});}
+   if(trigger.isConnected){root.scrollTop=root.scrollHeight;update();trigger.focus({preventScroll:true});}
   },{once:true});
   dialog.showModal();
  };
@@ -652,7 +650,6 @@ function board(keepScroll=false){
  const footer=document.createElement('div');footer.className='pg-board-footer';
  footer.append(btn('👤 MY PROFILE',()=>show('profile'),true),btn('CLOSE',close,true));box.append(footer);
  if(keepScroll)standings.scrollTop=previousScroll;
- addBoardContact(standings,footer,search);
  if(searchFocused){search.focus({preventScroll:true});if(selection?.every(Number.isInteger))search.setSelectionRange(...selection);}
 }
 function attachPlayerDetails(node,r){
@@ -910,6 +907,7 @@ async function profilePanel(){
  refreshVisiblePlayerCard();
  // Sync information belongs at the bottom, after achievements and account controls.
  box.append(syncStatus);
+ addProfileContact(box);
  refreshVisiblePlayerCard();
 }
 function changeOutlet(){

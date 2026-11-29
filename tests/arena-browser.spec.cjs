@@ -582,7 +582,7 @@ test('Illustrated lesson layouts and revision image sizes match at phone and des
  }
 });
 
-test('Leaderboard contact appears at the bottom and opens accessible contact actions',async({page})=>{
+test('Player card contact is round and gold at the bottom and absent from standings',async({page})=>{
  const app=require('node:fs').readFileSync('js/bt-spark.js','utf8');
  const fixture=app.slice(0,app.indexOf('if(!config||!config.apiKey'))+`
   user={uid:'m1'};profile={uid:'m1',outlet:'Matara',username:'Player 1'};
@@ -595,12 +595,17 @@ test('Leaderboard contact appears at the bottom and opens accessible contact act
   await page.goto('http://127.0.0.1:8765/index.html',{waitUntil:'load'});
   const list=page.locator('.pg-standings-scroll'),trigger=page.getByRole('button',{name:'Contact Udaya Saman'});
   await expect(list).toBeVisible();await expect(trigger).toBeHidden();
-  await list.evaluate(el=>el.scrollTop=el.scrollHeight);await expect(trigger).toBeVisible();
-  const box=await trigger.boundingBox(),close=await page.locator('.pg-board-footer>button').nth(1).boundingBox();
+  await list.evaluate(el=>el.scrollTop=el.scrollHeight);await expect(page.locator('.arena-contact-trigger')).toHaveCount(0);
+  await page.getByRole('button',{name:/MY PROFILE/}).click();
+  const profile=page.locator('#bt-spark-root.arena-profile-mode');await expect(profile).toBeVisible();
+  await expect(trigger).toBeHidden();await profile.evaluate(el=>el.scrollTop=el.scrollHeight);await expect(trigger).toBeVisible();
+  const box=await trigger.boundingBox(),close=await profile.locator('.arena-sync-action').boundingBox();
+  await expect(trigger).toHaveCSS('border-radius','50%');
+  await expect(trigger).toHaveCSS('box-shadow',/rgb\(255, 223, 133\).*34px/);
   expect(box.width).toBe(box.height);expect(box.width).toBe(Math.max(78,Math.min(100,width*.16)));
   expect(box.x).toBeGreaterThanOrEqual(close.x+close.width);await expect(trigger).toHaveCSS('border-top-width','2px');
-  await list.evaluate(el=>el.scrollTop-=12);await expect(trigger).toBeHidden();
-  await list.evaluate(el=>el.scrollTop=el.scrollHeight);await trigger.click();
+  await profile.evaluate(el=>el.scrollTop-=12);await expect(trigger).toBeHidden();
+  await profile.evaluate(el=>el.scrollTop=el.scrollHeight);await trigger.click();
   const dialog=page.getByRole('dialog',{name:'Udaya Saman'});await expect(dialog).toBeVisible();
   await expect(dialog.getByText('BSc (Hons) in Information Technology and Management')).toBeVisible();
   await expect(dialog.getByText('University of Moratuwa, Sri Lanka.')).toBeVisible();
