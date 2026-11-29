@@ -4,14 +4,14 @@
  function open(uid,storage){
   const key='bt-arena-inbox-v1:'+uid;
   let state={items:[]};
-  function refresh(){try{const saved=JSON.parse(storage.getItem(key));if(Array.isArray(saved?.items))state=saved;}catch(_){}}
+  function refresh(){try{const saved=JSON.parse(storage.getItem(key));if(Array.isArray(saved?.items)){state=saved;state.items=state.items.slice(0,50);}}catch(_){}}
   refresh();
   function save(){try{storage.setItem(key,JSON.stringify(state));}catch(_){}}
   function add(id,text,mascot,at=Date.now()){
    refresh();
    if(state.items.some(item=>item.id===id))return;
    state.items.push({id,text,mascot,at});
-   state.items.sort((a,b)=>b.at-a.at);state.items.length=Math.min(state.items.length,100);save();
+   state.items.sort((a,b)=>b.at-a.at);state.items.length=Math.min(state.items.length,50);save();
   }
   function observe(next,away,change){
    refresh();

@@ -2,7 +2,7 @@
 (async()=>{
 'use strict';
 const config=window.BT_FIREBASE_CONFIG,VERSION='13.2.0';
-const APP_VERSION='4.7.24-arena';let latestUpdate=null;
+const APP_VERSION='4.7.26-arena';let latestUpdate=null;
 const OUTLETS=['Akuressa','Aluthgama','Ambalangoda','Embilipitiya','Galle','Karapitiya','Matara','Matara 02','Megalle','Monaragala','Tangalle','Unawatuna','Welipenna A','Welipenna B','Other'];
 const RESERVED=new Set(['indika','udaya']);
 const rankEligible=p=>p&&p.outlet!=='Other'&&!RESERVED.has(String(p.username||p.name||'').toLowerCase())&&!p.isAdmin;
@@ -481,8 +481,10 @@ function ranked(period='weekly',outletView=false){
   let sum=0,people=0;for(const u of users.filter(rankEligible)){const key=period==='weekly'?w+'__'+name:name;const ans=period==='weekly'?Number(u.outletWeeklyAnswers?.[key]||0):Number(u.outletAnswers?.[key]||0);sum+=period==='weekly'?Number(u.outletWeeklyPoints?.[key]||0):Number(u.outletPoints?.[key]||0);if(ans>0)people++;}
   return{name,totalPoints:sum,score:people?Math.round(sum/people):0,people};
  });
- list.sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name));
- let position=0,last=-1;return list.map((entry,i)=>{if(entry.score!==last)position=i+1;last=entry.score;return{...entry,rank:position}});
+ const tier=r=>outletView?Math.min(2,r.people):0;
+ const points=r=>outletView&&r.people?r.totalPoints/r.people:r.score;
+ list.sort((a,b)=>tier(b)-tier(a)||points(b)-points(a)||a.name.localeCompare(b.name));
+ let position=0,last=-1;return list.map((entry,i)=>{const key=tier(entry)+'/'+points(entry);if(key!==last)position=i+1;last=key;return{...entry,rank:position}});
 }
 // Use the same numerator/denominator scope and rounding for every accuracy tile.
 function publicAnswerCount(record){
@@ -588,6 +590,7 @@ function addProfileContact(box){
 }
 
 function board(keepScroll=false){
+ if(!root.classList.contains('arena-leaderboard-layout')||root.hidden){period='weekly';outletView=false;showAllPlayers=false;}
  const previousLayout=keepScroll&&root.classList.contains('arena-leaderboard-layout');
  const previousScroll=previousLayout?(root.querySelector('.pg-standings-scroll')?.scrollTop||0):0;
  const previousSearch=previousLayout?root.querySelector('.pg-board-search'):null;
@@ -598,21 +601,25 @@ function board(keepScroll=false){
  if(!unsubscribe)listen();
  const box=open(outletView?'👑 OUTLET ARENA':'🏆 LEADERBOARD','',board);boardOpen=true;root.classList.add('arena-board-mode','arena-leaderboard-layout');
  root.querySelector('.panel>p')?.remove();
- if(window.BTRewards){const season=window.BTRewards.season(day());if(season){const chip=document.createElement('div');chip.className='pg-season-chip';const crown=document.createElement('span');crown.className='pg-crown-icon';crown.textContent='👑';chip.append(crown,document.createTextNode(' WEEKLY SEASON · '+season.daysRemaining+' DAYS LEFT · Ends '+season.end));box.append(chip);}}
+ if(window.BTRewards){const season=window.BTRewards.season(day());if(season){const chip=document.createElement('div');chip.className='pg-season-chip';const crown=document.createElement('span');crown.className='pg-crown-icon';crown.textContent='👑';const label=document.createTextNode('');chip.append(crown,label);box.append(chip);
+ const tick=()=>{if(!chip.isConnected)return;const current=window.BTRewards.season(day());
+ const seconds=Math.ceil((Date.parse(current.end+'T00:00:00+05:30')+86400000-Date.now())/1000);
+ const time=seconds<86400?Math.floor(seconds/3600)+'h '+Math.floor(seconds%3600/60)+'m '+seconds%60+'s':current.daysRemaining+' DAYS';
+ label.textContent=' WEEKLY SEASON · '+time+' LEFT · Ends '+current.end;setTimeout(tick,seconds<=86400?1000:Math.min(60000,(seconds-86400)*1000));};tick();}}
  const buttons=document.createElement('div');buttons.className='pg-nav';
  buttons.append(btn('THIS WEEK',()=>{period='weekly';board()},period!=='weekly'),btn('ALL TIME',()=>{period='alltime';board()},period!=='alltime'),btn(outletView?'PLAYERS':'OUTLETS',()=>{outletView=!outletView;board()},true));box.append(buttons);
  
  const search=document.createElement('input');search.type='text';search.inputMode='search';search.className='pg-board-search';search.value=searchValue;
  search.placeholder=outletView?'Search outlet':'Search username or outlet';
  search.setAttribute('aria-label',search.placeholder);search.autocomplete='off';box.append(search);
- const records=ranked(period,outletView);const places=new Map(records.map((entry,index)=>[entry,index+1]));const winners=outletView?records.filter(v=>v.people>=2).slice(0,3):records.slice(0,3);
+ const records=ranked(period,outletView);const places=new Map(records.map((entry,index)=>[entry,index+1]));const winners=outletView?records.filter(v=>v.people>=2).slice(0,1):records.slice(0,3);
  let podium=null;
  if(winners.length){const group=document.createElement('div');podium=group;group.className='pg-podium';for(const [i,r] of winners.entries()){
-  const cell=document.createElement('div');cell.className='pg-podium-item arena-rank-'+(i+1)+(outletView?'':' arena-player-podium');attachPlayerDetails(cell,r);if(outletView&&i===0&&r.score>0)cell.classList.add('arena-outlet-champion');if(i===0){const first=document.createElement('span');first.className='arena-first-rank';first.textContent='1';first.setAttribute('aria-hidden','true');cell.append(first);}const badge=document.createElement('div');badge.textContent=({1:'🥇',2:'🥈',3:'🥉'})[i+1]||'';badge.style.fontSize='23px';cell.append(badge);
+  const cell=document.createElement('div');cell.className='pg-podium-item arena-rank-'+(i+1)+(outletView?'':' arena-player-podium');attachPlayerDetails(cell,r);if(outletView&&i===0&&r.score>0)cell.classList.add('arena-outlet-champion');if(!outletView&&i===0){const first=document.createElement('span');first.className='arena-first-rank';first.textContent='1';first.setAttribute('aria-hidden','true');cell.append(first);}const badge=document.createElement('div');badge.textContent=({1:'🥇',2:'🥈',3:'🥉'})[i+1]||'';badge.style.fontSize='23px';cell.append(badge);
   if(!outletView){const picture=document.createElement('img');picture.src=(typeof r.avatar==='string'&&r.avatar.startsWith('data:image/png')?r.avatar:'./images/default-avatar.png');picture.alt='';picture.onerror=()=>picture.src='./images/default-avatar.png';cell.append(picture);}
-  const who=document.createElement('strong');who.textContent=r.name;if(!outletView&&r.uid===user?.uid){cell.classList.add('pg-you');who.textContent+=' · YOU';}const points=document.createElement('small');points.textContent=r.score+' PTS';cell.append(who,points);
-  if(outletView&&i===0){const label=document.createElement('span');label.className='arena-crown-label';label.textContent='👑 Crown Leader';cell.append(label);}
-  group.append(cell);
+  const who=document.createElement('strong');who.textContent=r.name;if(!outletView&&r.uid===user?.uid){cell.classList.add('pg-you');who.textContent+=' · YOU';}const points=document.createElement('small');points.textContent=r.score+' PTS';if(!outletView)cell.append(who,points);
+  if(outletView&&i===0){const label=document.createElement('span');label.className='arena-crown-label';label.textContent='👑 Crown Leader';const copy=document.createElement('div');copy.className='arena-crown-copy';copy.append(label,who,points);group.classList.add('arena-crown-podium');group.append(cell,copy);}
+  if(!outletView)group.append(cell);
  }box.append(group);}
  const section=document.createElement('div');section.className='pg-section';section.textContent=outletView?'OUTLET LEAGUE':'PLAYER STANDINGS';box.append(section);
 
@@ -624,13 +631,13 @@ function board(keepScroll=false){
  if(podium)podium.hidden=!!query;
  standings.setAttribute('aria-label',outletView?'Outlet standings':query?'Matching player standings':'Player standings, fourth place onwards');
  if(!records.length){const empty=document.createElement('div');empty.className='pg-empty';empty.textContent='🍕 The first ranked scores will appear here.';standings.append(empty);}
- const remaining=records.filter(r=>!winners.includes(r));
+ const remaining=outletView?records:records.filter(r=>!winners.includes(r));
  const shown=query?records.filter(r=>norm(r.name).includes(query)||norm(r.outlet).includes(query)):(outletView||showAllPlayers)?remaining:remaining.slice(0,Math.max(0,20-winners.length));
  const own=records.find(r=>r.uid===user?.uid);
  if(!query&&!outletView&&!showAllPlayers&&own&&!winners.includes(own)&&!shown.some(r=>r.uid===own.uid))shown.push(own);
  for(const r of shown){
   const card=document.createElement('div');card.className='pg-leader-card '+(outletView?'arena-rank-'+r.rank:'arena-player-standing');attachPlayerDetails(card,r);if(outletView&&r.score>0&&(r===records[0]||r===winners[0]))card.classList.add('arena-outlet-champion');if(!outletView&&r.uid===user?.uid)card.classList.add('pg-you');
-  const place=document.createElement('span');place.className='pg-place';place.textContent=String(places.get(r));card.append(place);
+  const place=document.createElement('span');place.className='pg-place';place.textContent=String(outletView?r.rank:places.get(r));card.append(place);
   if(!outletView){const pic=document.createElement('img');pic.className='pg-avatar';pic.src=(typeof r.avatar==='string'&&r.avatar.startsWith('data:image/png')?r.avatar:'./images/default-avatar.png');pic.alt='';pic.onerror=()=>pic.src='./images/default-avatar.png';card.append(pic);}
   const who=document.createElement('div');who.className='pg-person';const title=document.createElement('strong');title.textContent=r.name+(r.uid===user?.uid?' · YOU':'');const caption=document.createElement('small');caption.textContent=outletView?r.people+' active players':r.outlet;who.append(title,caption);card.append(who);
   if(!outletView&&window.BTRewards){
@@ -648,7 +655,7 @@ function board(keepScroll=false){
  search.addEventListener('input',()=>{renderStandings();standings.scrollTop=0;});
  renderStandings();
  const footer=document.createElement('div');footer.className='pg-board-footer';
- footer.append(btn('👤 MY PROFILE',()=>show('profile'),true),btn('CLOSE',close,true));box.append(footer);
+ const profileButton=btn('MY PROFILE',()=>show('profile'),true);profileButton.classList.add('arena-profile-link');footer.append(profileButton,btn('CLOSE',close,true));box.append(footer);
  if(keepScroll)standings.scrollTop=previousScroll;
  if(searchFocused){search.focus({preventScroll:true});if(selection?.every(Number.isInteger))search.setSelectionRange(...selection);}
 }
@@ -666,7 +673,10 @@ function playerDetails(uid){
  const lifetimeWinner=r.rank===1&&r.score>0;
  const championPeriod=weeklyWinner&&lifetimeWinner?period:weeklyWinner?'weekly':lifetimeWinner?'alltime':null;
  ribbon.textContent=championPeriod?(championPeriod==='weekly'?'This week':'All time')+' PIZZA ARENA CHAMPION':'✦ PIZZA ARENA PLAYER';
- const avatar=document.createElement('img');avatar.src=r.avatar?.startsWith('data:image/png')?r.avatar:'./images/default-avatar.png';avatar.alt='';if(championPeriod)avatar.classList.add('arena-weekly-champion');avatar.onerror=()=>{avatar.onerror=null;avatar.src='./images/default-avatar.png';};
+ const avatar=document.createElement('img');avatar.src=r.avatar?.startsWith('data:image/png')?r.avatar:'./images/default-avatar.png';avatar.alt='';const accuracyOf=p=>p.totalAnswers?p.correctAnswers/p.totalAnswers:-1;
+ const bestAccuracy=ranked('alltime').reduce((best,p)=>Math.max(best,accuracyOf(p)),-1);
+ if(r.totalAnswers&&accuracyOf(r)===bestAccuracy)avatar.classList.add('arena-accuracy-frame');
+ if(championPeriod)avatar.classList.add('arena-weekly-champion');avatar.onerror=()=>{avatar.onerror=null;avatar.src='./images/default-avatar.png';};
  const name=document.createElement('h3');name.textContent=r.name;
  const outlet=document.createElement('p');outlet.textContent=r.outlet;
  const stats=document.createElement('div');stats.className='arena-detail-stats';
@@ -723,7 +733,7 @@ function startInbox(uid){
  }
  const joined=profile.createdAt;
  const feed=F.collection(db,'membershipEvents');
- subscribe(joined?F.query(feed,F.where('at','>=',joined),F.orderBy('at','desc'),F.limit(100)):F.query(feed,F.orderBy('at','desc'),F.limit(100)),(id,item)=>{
+ subscribe(joined?F.query(feed,F.where('at','>=',joined),F.orderBy('at','desc'),F.limit(50)):F.query(feed,F.orderBy('at','desc'),F.limit(50)),(id,item)=>{
   owner.add('member:'+id,item.name+(item.kind==='joined'?' joined Pizza Arena.':' was removed from Pizza Arena.'),item.kind==='joined'?'pizza-welcome.png':'pizza-private.png',item.at.toMillis());
  });
  subscribe(F.query(F.collection(db,'outletRequests'),F.where('uid','==',uid)),(id,item)=>{
@@ -750,7 +760,7 @@ function observeStandings(){
   leaders[label+' player leaderboard']=players.filter(p=>p.rank===1&&p.score>0).map(p=>({id:p.uid,name:p.name}));
   const eligible=outlets.filter(o=>o.people>=2&&o.score>0);
   const contest=eligible.length?eligible:outlets.filter(o=>o.score>0);
-  leaders[label+' outlet leaderboard']=contest.filter(o=>o.score===contest[0].score).map(o=>({id:o.name,name:o.name}));
+  leaders[label+' outlet leaderboard']=contest.filter(o=>o.rank===contest[0].rank).map(o=>({id:o.name,name:o.name}));
   ranks[boardPeriod]=players.find(p=>p.uid===user.uid&&p.score>0)?.rank||null;
  }
  const event=inbox.observe({week:week(),epoch:rankEpoch(user.uid),ranks,leaders},rankGap||!navigator.onLine,window.ArenaRankHistory.change);
@@ -773,7 +783,7 @@ async function showRankMascot(event){
  if(sequence!==rankMoment||document.hidden)return;
  document.body.append(overlay);
  if(event.kind==='champion')window.playArenaWin?.();
- setTimeout(()=>overlay.remove(),3000);
+ setTimeout(()=>overlay.remove(),5000);
 }
 
 function monthly(){
@@ -842,7 +852,7 @@ async function profilePanel(){
    const label=document.createElement('span');label.textContent=word;detail.append(number,label);item.append(icon,detail);stats.append(item);
  }body.append(stats);
  const actions=document.createElement('div');actions.className='arena-actions';
- const boardButton=btn('Leaderboard',board);const trophy=document.createElement('img');trophy.className='arena-board-trophy';trophy.src='./images/arena/leaderboard-trophy.png';trophy.alt='';boardButton.prepend(trophy);boardButton.classList.add('pg-btn-green');
+ const boardButton=btn('Leaderboard',board);const trophy=document.createElement('img');trophy.className='arena-board-trophy';trophy.src='./images/arena/leaderboard-trophy.png';trophy.alt='';boardButton.prepend(trophy);boardButton.classList.add('pg-btn-green','arena-gold-board');
  const signoutButton=btn('Sign Out',async()=>{await A.signOut(auth);});signoutButton.classList.remove('pg-btn-red');signoutButton.classList.add('arena-signout-action');
  const closeAction=btn('Close',close);closeAction.classList.add('pg-btn-red');
  actions.append(boardButton,signoutButton,closeAction);

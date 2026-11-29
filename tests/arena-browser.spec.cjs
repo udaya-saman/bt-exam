@@ -231,7 +231,7 @@ test('Player Card and rewards fit narrow phones',async({page})=>{
  await expect(page.locator('#bt-spark-root .arena-level-track')).toHaveAttribute('aria-valuemax','500');
  await expect(page.locator('#bt-spark-root .arena-level-track')).toHaveAttribute('aria-valuenow','450');
  const badgeHeight=await page.locator('#bt-spark-root .arena-level-badge').evaluate(el=>el.getBoundingClientRect().height);
- expect(badgeHeight).toBeGreaterThanOrEqual(18);expect(badgeHeight).toBeLessThanOrEqual(21);
+ expect(badgeHeight).toBeCloseTo(28.5);
  await expect(page.locator('#bt-spark-root .arena-stats-grid')).toContainText('72.5%');
 
  const palette=await page.evaluate(()=>{
@@ -242,11 +242,12 @@ test('Player Card and rewards fit narrow phones',async({page})=>{
   document.body.append(sample);
   const bg=el=>getComputedStyle(el).backgroundImage;
   const panel=bg(sample.querySelector('.panel')),row=bg(sample.querySelector('.pg-leader-card'));
-  const sections=['.arena-card-heading','.arena-achievements-heading','.arena-level-wrap','.arena-stat','.arena-outlet-row','.arena-reward-item','.arena-status-card'];
+  const sections=['.arena-card-heading','.arena-achievements-heading','.arena-stat','.arena-outlet-row','.arena-reward-item','.arena-status-card'];
   const result={panelMatch:bg(root.querySelector('.panel'))===panel,cardsMatch:['.arena-card','.arena-achievements-card','.arena-sync-area'].every(x=>bg(root.querySelector(x))===panel),sectionsMatch:sections.every(x=>bg(root.querySelector(x))===row),levelFill:bg(root.querySelector('.arena-level-fill'))};
   sample.remove();return result;
  });
  expect(palette.panelMatch).toBe(true);expect(palette.cardsMatch).toBe(true);expect(palette.sectionsMatch).toBe(true);
+ await expect(page.locator('.arena-level-wrap')).toHaveCSS('background-image','none');
  expect(palette.levelFill).toContain('rgb(47, 219, 83)');
  const polish=await page.evaluate(()=>{
   const q=s=>document.querySelector('#bt-spark-root '+s),c=s=>getComputedStyle(q(s));
@@ -523,7 +524,7 @@ test('Manage Users search and all three equal-width actions stay fixed during li
  }
 });
 
-test('Rank mascot stays visible for three seconds after a slow image download',async({page})=>{
+test('Rank mascot stays visible for five seconds after a slow image download',async({page})=>{
  const code=require('node:fs').readFileSync('js/bt-spark.js','utf8');
  const display=code.slice(code.indexOf('async function showRankMascot('),code.indexOf('function monthly()'));
  await page.route('**/images/mascot/pizza-crown.png',async route=>{
@@ -538,7 +539,7 @@ test('Rank mascot stays visible for three seconds after a slow image download',a
  const moment=page.locator('.arena-rank-moment');
  await expect(moment).toBeVisible();
  expect(await moment.locator('img').evaluate(image=>image.naturalWidth)).toBeGreaterThan(0);
- await page.waitForTimeout(2400);await expect(moment).toBeVisible();
+ await page.waitForTimeout(4400);await expect(moment).toBeVisible();
  await expect(moment).toHaveCount(0,{timeout:1400});
 });
 
