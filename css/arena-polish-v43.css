@@ -892,7 +892,7 @@ body #bt-spark-root.arena-profile-mode .arena-sync-area button.arena-sync-action
 .arena-contact-trigger img{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover}
 #bt-spark-root dialog.arena-contact-dialog{position:fixed;inset:0;margin:auto;width:min(91vw,390px);max-height:92dvh;overflow:auto;box-sizing:border-box;padding:clamp(16px,4vw,28px);border:1px solid #dbb87d;border-radius:20px;background:#fffbf5;color:#312621;text-align:center;box-shadow:0 12px 50px #160d0b55}
 .arena-contact-dialog::backdrop{background:#1e161bc4}
-.arena-contact-photo{display:block;width:min(142px,30dvh);aspect-ratio:1;object-fit:cover;border-radius:50%;margin:clamp(36px,12dvh,75px) auto 14px}
+.arena-contact-photo{display:block;width:min(142px,30dvh);aspect-ratio:1;object-fit:cover;border-radius:50%;margin:clamp(16px,7dvh,45px) auto 14px}
 body #bt-spark-root .arena-contact-dialog h2{color:#333!important;margin:0 0 8px;font-size:24px}
 body #bt-spark-root .arena-contact-dialog p{color:#5c4943;font-size:14px;line-height:1.45;margin:3px 0}
 .arena-contact-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:18px 0 8px}

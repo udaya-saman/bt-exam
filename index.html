@@ -280,9 +280,9 @@ button { outline: none; border: none; font-family: inherit; }
 <link rel="stylesheet" href="./css/pizza-arena-v40.css?v=4.0.1">
 <link rel="stylesheet" href="./css/player-card-v42.css?v=4.2.0">
 <link rel="stylesheet" href="./study/lesson-player.css?v=4.7.22">
-<link rel="stylesheet" href="./css/arena-polish-v43.css?v=4.7.29">
+<link rel="stylesheet" href="./css/arena-polish-v43.css?v=4.7.30">
 <link rel="stylesheet" href="./css/assessment-practice.css?v=4.7.10">
-<link rel="stylesheet" href="./css/questions-v477.css?v=4.7.19">
+<link rel="stylesheet" href="./css/questions-v477.css?v=4.7.30">
 <link rel="stylesheet" href="./css/press-feedback-v477.css?v=4.7.16">
 </head>
 <body>
@@ -444,7 +444,7 @@ button { outline: none; border: none; font-family: inherit; }
             <span class="pc-desc">Multiple choice and written answers, with Sinhala translations and suggested solutions.</span>
           </span>
           <span class="questions-paper-footer">
-            <span class="questions-paper-difficulty"><span class="questions-difficulty-dot" aria-hidden="true"></span>Practice · no ranking points</span>
+            <span class="questions-paper-difficulty"><span class="questions-difficulty-dot" aria-hidden="true"></span>Mixed formats</span>
           </span>
         </button>
       </div>
@@ -456,7 +456,7 @@ button { outline: none; border: none; font-family: inherit; }
   <div class="quiz-bar">
     <div class="quiz-top">
       <div class="quiz-info">
-        <div class="quiz-paper-label" id="aq-quiz-paper-label">Assessment Practice · No ranking points</div>
+        <div class="quiz-paper-label" id="aq-quiz-paper-label">Assessment Practice</div>
         <div class="quiz-q-info" id="aq-quiz-q-info">Loading…</div>
       </div>
       <div class="score-pill">
@@ -1509,7 +1509,9 @@ function startPaper(paperId) {
   qHistory = [];
   sessionAnswers = [];
   const p = PAPERS[paperId];
-  questions = shuffle(p.qs.map((question, index) => ({ ...question, btOriginalQuestionIndex: index })));
+  questions = shuffle(p.qs.map((question, index) => ({ ...question, btOriginalQuestionIndex: index })))
+    .filter(q=>!window.BTExamBridge?.alreadyShown?.(paperId,q.btOriginalQuestionIndex));
+  if(!questions.length){openQuestions();showModal({icon:'✓',title:'Paper complete for today',msg:'You have seen every question in this paper. A new shuffle is available tomorrow.',confirmText:'OK',cancelText:'Close',onConfirm:()=>{}});return;}
   qIndex = 0; correct = 0; wrong = 0; skipped = 0;
   
   document.getElementById('quiz-paper-label').textContent = p.title;
@@ -1518,6 +1520,12 @@ function startPaper(paperId) {
 }
 
 function renderQuestion() {
+  while(qIndex<questions.length){
+    const item=questions[qIndex],id=item.btOriginalQuestionIndex??PAPERS[currentPaper].qs.findIndex(q=>q.q===item.q);
+    if(!window.BTExamBridge?.alreadyShown?.(currentPaper,id)){window.BTExamBridge?.present?.(currentPaper,id);break;}
+    questions.splice(qIndex,1);btResumeRemaining=null;
+  }
+  if (!questions.length){clearTimer();openQuestions();return;}
   if (qIndex >= questions.length) { showResults(); return; }
   if (btResumeRemaining === null) btQuestionStartedAt = Date.now();
   saveProgress();
@@ -1888,7 +1896,7 @@ function confirmModal() {
 <script defer src="./js/pizza-reference.js?v=4.7.18"></script>
 <script defer src="./study/lesson-art.js?v=4.7.17"></script>
 <script defer src="./study/lesson-player.js?v=4.7.28"></script>
-<script defer src="./js/assessment-practice.js?v=4.7.29"></script>
+<script defer src="./js/assessment-practice.js?v=4.7.30"></script>
 <script defer src="./js/press-feedback-v477.js?v=4.7.7"></script>
 </body>
 </html>

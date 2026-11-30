@@ -328,6 +328,13 @@ service cloud.firestore {
         ? legacyEvent(uid,date,'questions',7) || legacyEvent(uid,date,'paper1',9)
         : legacyEvent(uid,date,paper,index);
   }
+  // Indexed by immutable assessment source row minus one. -2 marks an ungraded row.
+  function assessmentKey(index){return [2,16,1,2,4,1,1,4,2,7,8,1,1,1,1,1,1,2,2,4,-2,1,1,2,8,-2,1,2,2,1,2,1,2,1,2,8,1,8,1,2,2,-2,8,-2,-2,-2,8,1,-2,4,8,4,4,1,4,2,4,1,1,8,30,2,-2,1,63,-2,-2,-2,-2,-2,23,-2,8,-2,4,2,4,4,2,4,2,2,4,4,8,7,1,-2,2,16,-2,-2,-2,-2,1,-2,2][index];}
+  function validAnswer(e){
+    return e.paper == 'assessment'
+      ? assessmentKey(e.index) >= 1 && e.points == (e.selected == assessmentKey(e.index) ? 10 + e.remaining : 0)
+      : exists(keyPath(e.paper + '_' + string(e.index))) && e.points == (e.selected == get(keyPath(e.paper + '_' + string(e.index))).data.answer ? 10 + e.remaining : 0);
+  }
   function earnedInPeriod(e,period) {
     return period.outlet == e.outlet && period.since <= e.earnedAt && e.earnedAt < period.until;
   }
@@ -338,16 +345,22 @@ service cloud.firestore {
       : earnedInPeriod(e,person.outletHistory[e.outletPeriod]))
       && e.get('outletCredit',e.points) == (e.earnedAt < person.get('outletResetTimes',{}).get(e.outlet,epoch) ? 0 : e.points);
   }
+  match /users/{uid}/questionDays/{date} {
+    allow get: if mine(uid);
+    allow create, update: if mine(uid) && date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+      && request.resource.data.keys().hasOnly(['seen']) && request.resource.data.seen is list
+      && request.resource.data.seen.size() <= 320;
+  }
   match /scoreEvents/{id} {
     allow get: if logged() && id.matches('^' + request.auth.uid + '_.*');
     allow list: if mine(resource.data.uid);
     allow create: if logged()
       && request.resource.data.keys().hasOnly(['uid','paper','index','selected','points','remaining','attemptId','dayKey','weekKey','monthKey','outlet','outletWeekKey','outletMonthKey','activityDay','earnedAt','outletCredit','outletPeriod'])
       && request.resource.data.uid == request.auth.uid
-      && request.resource.data.paper in ['past2024','questions','paper1','paper2','paper3']
+      && request.resource.data.paper in ['past2024','questions','paper1','paper2','paper3','assessment']
       && request.resource.data.index is int && request.resource.data.index >= 0
-      && request.resource.data.index < (request.resource.data.paper == 'past2024' ? 29 : request.resource.data.paper == 'questions' ? 40 : request.resource.data.paper == 'paper3' ? 45 : 50)
-      && request.resource.data.selected is int && request.resource.data.selected >= -1 && request.resource.data.selected <= 5
+      && request.resource.data.index < (request.resource.data.paper == 'assessment' ? 97 : request.resource.data.paper == 'past2024' ? 29 : request.resource.data.paper == 'questions' ? 40 : request.resource.data.paper == 'paper3' ? 45 : 50)
+      && request.resource.data.selected is int && request.resource.data.selected >= -1 && request.resource.data.selected <= (request.resource.data.paper == 'assessment' ? 255 : 5)
       && request.resource.data.remaining is int && request.resource.data.remaining >= 0 && request.resource.data.remaining <= 60
       && request.resource.data.points is int && request.resource.data.points >= 0 && request.resource.data.points <= 70
       && validOutletReceipt(request.resource.data,get(userPath(request.auth.uid)).data)
@@ -364,8 +377,7 @@ service cloud.firestore {
       && request.resource.data.attemptId is string && request.resource.data.attemptId.size() >= 12 && request.resource.data.attemptId.size() <= 100
       && id == request.resource.data.uid + '_q_' + request.resource.data.activityDay + '_' + questionKey(request.resource.data.paper,request.resource.data.index)
       && !legacyRepeat(request.auth.uid,request.resource.data.activityDay,request.resource.data.paper,request.resource.data.index)
-      && exists(keyPath(request.resource.data.paper + '_' + string(request.resource.data.index)))
-      && request.resource.data.points == (request.resource.data.selected == get(keyPath(request.resource.data.paper + '_' + string(request.resource.data.index))).data.answer ? 10 + request.resource.data.remaining : 0)
+      && validAnswer(request.resource.data)
       && getAfter(userPath(request.auth.uid)).data.lastEventId == id;
     allow update, delete: if false;
   }

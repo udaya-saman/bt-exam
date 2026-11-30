@@ -277,3 +277,14 @@ body #study-select .questions-library-back{margin:0!important}
 body #paper-select .paper-card.questions-paper{min-height:0!important}
 .translate-btn::before{content:"";display:inline-block;flex:none;width:1.45em;height:1.1em;background:url("../images/flags/lk.png") center/contain no-repeat}
 .translate-btn.active::before{background-image:url("../images/flags/england.png")}
+
+/* Compact paper directory with a consistent reading edge and difficulty marker. */
+body #paper-select #all-question-papers .questions-paper{
+ display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center!important;
+ gap:12px!important;padding:18px 16px!important;border-top:1px solid #e6d6cc!important;border-inline-start:4px solid #bc1727!important;
+ border-radius:14px!important;background:#fffdfa!important
+}
+#paper-select #all-question-papers .questions-paper::after{content:none}
+#paper-select #all-question-papers .questions-paper-footer{padding:0;margin:0;border:0}
+#paper-select #all-question-papers .questions-paper-difficulty{padding:5px 8px;background:#f7f0e9;border-radius:12px}
+@media(min-width:681px) and (max-width:920px){body #paper-select #all-question-papers .questions-paper{grid-template-columns:1fr}.questions-paper-footer{justify-self:start}}

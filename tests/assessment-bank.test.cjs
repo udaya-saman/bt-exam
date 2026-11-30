@@ -58,8 +58,8 @@ assert.ok(!html.includes('id="assessment-library"')&&!html.includes('BTAssessmen
 assert.ok(html.includes('id="assessment-practice"')&&html.includes('id="assessment-practice-root"'));
 assert.ok(html.includes('window.BTAssessmentPractice?.open()'),'Bilingual practice accessible in Questions');
 assert.ok(html.includes('css/assessment-practice.css?v=4.7.10'));
-assert.ok(html.includes('js/assessment-practice.js?v=4.7.29'));
-for(const file of ['js/assessment-practice.js?v=4.7.29','css/assessment-practice.css?v=4.7.10',
+assert.ok(html.includes('js/assessment-practice.js?v=4.7.30'));
+for(const file of ['js/assessment-practice.js?v=4.7.30','css/assessment-practice.css?v=4.7.10',
  ...[1,2,3,4].map(n=>'assessments/si-part-'+n+'.json'),'assessments/proposed-answers.json']){
  assert(sw.includes(file),'Offline pre-cache includes '+file);
 }
@@ -68,9 +68,9 @@ const practiceMarkup=html.slice(html.indexOf('<div id="assessment-practice" clas
 for(const cls of ['quiz-bar','quiz-top','score-pill','prog-bar','timer-bar','quiz-body','q-header-row','q-badge','translate-btn','q-text','timer-row','opts','bottom-bar','home-btn','reset-btn','next-btn'])assert(practiceMarkup.includes('class="'+cls+'"')||practiceMarkup.includes('class="'+cls+' '),'Shared quiz class: '+cls);
 assert(!practiceMarkup.includes('aq-hero')&&!practice.includes('aq-question-card'),'One question at a time');
 assert(practice.includes('remaining=60')&&practice.includes('setInterval(tick,250)'),'Same 60-second countdown');
-assert(!practice.includes('localStorage')&&!practice.includes('BTExamBridge'),'Practice cannot overwrite saved ranked progress');
+assert(!practice.includes('localStorage'),'Practice cannot overwrite saved ranked progress');
 assert(practice.includes("classList.toggle('correct'")&&practice.includes("classList.toggle('wrong'"),'Shared answer styles');
-assert(!practice.includes('BTExamBridge?.onAnswer')&&!practice.includes('scoreEvents')&&!practice.includes('rankedClaims'),'Provisional practice does not award or submit scores');
+assert(practice.includes('BTExamBridge?.onAnswer')&&!practice.includes('scoreEvents')&&!practice.includes('rankedClaims'),'Practice uses the shared score bridge');
 new vm.Script(practice,{filename:'js/assessment-practice.js'});
 // Runtime loader test, including exact source-to-workbook ordinal mapping.
 const fixtures={};
@@ -95,8 +95,13 @@ vm.runInNewContext(practice,sandbox,{filename:'assessment-practice.js'});
  const papers=vm.runInNewContext(html.slice(a,b)+'\nPAPERS;');
  assert.deepEqual(['past2024','questions','paper1','paper2','paper3'].map(k=>papers[k].qs.length),[29,40,50,50,45]);
  assert(!Object.keys(papers).some(k=>k.includes('assessment')),'New proposals are never published as scored paper keys');
+ const masks=JSON.parse(read('firestore.rules').match(/function assessmentKey\(index\)\{return (\[[^\]]+\])/)[1]);
+ for(let index=0;index<97;index++){
+  const q=practiceApi.scoringKey(index);
+  assert.equal(masks[index],q?.ans??-2,'Assessment mask at row '+(index+1));
+ }
  const version=json('version.json').version;
- assert.equal(version,'4.7.29-arena');
+ assert.equal(version,'4.7.30-arena');
  assert(app.includes("const APP_VERSION='"+version+"'"));
  console.log('PASS: 97 source entries, 9 within-source duplicates and 2 existing-paper overlaps -> 86 bilingual practice cards; 86 provisional answer keys; 214 original ranked questions unchanged.');
 })().catch(error=>{console.error(error);process.exitCode=1;});

@@ -300,7 +300,7 @@ for(const width of [320,375,430,768]){
   await practice.locator('#aq-translate-btn').click();
   await expectOutline(practice.locator('#aq-translate-btn'));
   await expect(practice.locator('#aq-q-text')).toHaveText(first.siQ);
-  await expect(practice.locator('.opt-text').first()).toHaveText(first.siOpts[0]);
+  if(first.opts.length)await expect(practice.locator('.opt-text').first()).toHaveText(first.siOpts[0]);
   await practice.locator('#aq-translate-btn').click();
   await expect(practice.locator('#aq-q-text')).toHaveText(first.q);
   await expect(practice.locator('.opt-btn')).toHaveCount(first.opts.length);
@@ -312,13 +312,13 @@ for(const width of [320,375,430,768]){
    return classes.every(c=>['fontSize','fontFamily','fontWeight','color','backgroundColor','borderRadius','padding'].every(p=>getComputedStyle(s.querySelector('.'+c))[p]===getComputedStyle(q.querySelector('.'+c))[p]));
   });
   expect(visual).toBe(true);
-  await practice.locator('.opt-btn').nth(first.answer.correct[0]-1).click();
+  if(first.answer.correct.length)await practice.locator('.opt-btn').nth(first.answer.correct[0]-1).click();else await practice.locator('.aq-action').click();
   if(first.answer.correct.length>1){
    for(const n of first.answer.correct.slice(1))await practice.locator('.opt-btn').nth(n-1).click();
    await practice.locator('.aq-action').click();
   }
   await expect(practice.locator('.opt-btn.correct')).toHaveCount(first.answer.correct.length);
-  await expect(practice.locator('#aq-score-display')).toHaveText('100%');
+  await expect(practice.locator('#aq-score-display')).toHaveText(first.answer.correct.length?'100%':'0%');
   await expect(practice.locator('#aq-next-btn')).toBeVisible();
   await practice.locator('#aq-next-btn').click();
   await expect(practice.locator('#aq-quiz-q-info')).toHaveText('Question 2 of 86');
@@ -371,7 +371,7 @@ test('Assessment practice all 86 questions: mixed formats, score isolation, time
  await page.locator('.modal-btn-confirm').click();
  const q=await page.evaluate(()=>BTAssessmentPractice.getQuestions()[0]);
  const bad=q.opts.findIndex((_,i)=>!q.answer.correct.includes(i+1));
- if(bad>=0){
+ if(bad>=0&&q.answer.correct.length){
   await page.locator('#assessment-practice .opt-btn').nth(bad).click();
   if(q.answer.correct.length>1)await page.locator('#assessment-practice .aq-action').click();
   await expect(page.locator('#assessment-practice .opt-btn.wrong')).toHaveCount(1);
@@ -630,7 +630,7 @@ test('Player card contact is round and gold at the bottom and absent from standi
   await profile.evaluate(el=>el.scrollTop-=12);await expect(trigger).toBeHidden();
   await profile.evaluate(el=>el.scrollTop=el.scrollHeight);await trigger.click();
   const dialog=page.getByRole('dialog',{name:'Udaya Saman'});await expect(dialog).toBeVisible();
-  await expect(dialog.locator('.arena-contact-photo')).toHaveCSS('margin-top','75px');
+  await expect(dialog.locator('.arena-contact-photo')).toHaveCSS('margin-top','45px');
   const name=dialog.getByRole('heading',{name:'Udaya Saman'});await expect(name).toBeVisible();await expect(name).toHaveCSS('color','rgb(51, 51, 51)');
   await expect(dialog.getByText('BSc (Hons) in Information Technology and Management')).toBeVisible();
   await expect(dialog.getByText('University of Moratuwa, Sri Lanka.')).toBeVisible();
@@ -731,4 +731,36 @@ test('Each timed mode sounds one tick per displayed second from 15 through 1',as
  await page.clock.runFor(45000);expect(await page.evaluate(()=>tickCount)).toBe(16);
  await page.evaluate(()=>toggleSound());await page.clock.runFor(1000);expect(await page.evaluate(()=>tickCount)).toBe(16);
  await page.evaluate(()=>toggleSound());await page.clock.runFor(14000);expect(await page.evaluate(()=>tickCount)).toBe(29);
+});
+
+test('Signed-in daily decks skip displayed questions and assessment choices queue ranked points',async({page})=>{
+ const src=require('node:fs').readFileSync('js/bt-spark.js','utf8');
+ const app=src.slice(0,src.indexOf('if(!config||!config.apiKey'))+`
+  user={uid:'daily-player'};profile={uid:user.uid,username:'Player',outlet:'Matara'};
+  F={doc:()=>null,arrayUnion:k=>[k],setDoc:async()=>{}};sync=()=>{};
+  window.pendingForTest=getQueue;finishLoading();
+ })();`;
+ await page.route('**/js/bt-spark.js',r=>r.fulfill({contentType:'text/javascript',body:app}));
+ await page.goto('http://127.0.0.1:8765/index.html');
+ await page.evaluate(()=>startPaper('paper1'));
+ const paper=await page.locator('#q-text').textContent();
+ await page.reload();await page.evaluate(()=>startPaper('paper1'));
+ expect(await page.locator('#q-text').textContent()).not.toBe(paper);
+ await page.evaluate(async()=>{goHome();confirmModal();await BTAssessmentPractice.open();});
+ const seen=await page.evaluate(()=>{
+  const bank=BTAssessmentPractice.getQuestions(),visited=[];
+  for(const q of bank){
+   visited.push(q.q);
+   const card=document.querySelector('#assessment-practice');
+   if(!q.answer.correct.length){card.querySelector('.aq-action').click();card.querySelector('.next-btn#aq-next-btn').click();continue;}
+   for(const n of q.answer.correct)card.querySelectorAll('.opt-btn')[n-1].click();
+   if(q.answer.correct.length>1)card.querySelector('.aq-action').click();
+   const [event]=pendingForTest();return {visited,event,key:BTAssessmentPractice.scoringKey(q.row-1).ans};
+  }
+ });
+ expect(seen.event.paper).toBe('assessment');expect(seen.event.selected).toBe(seen.key);
+ expect(seen.event.points).toBe(10+seen.event.remaining);
+ await page.reload();await page.evaluate(()=>BTAssessmentPractice.open());
+ const deck=await page.evaluate(()=>BTAssessmentPractice.getQuestions().map(q=>q.q));
+ expect(deck).toHaveLength(86-seen.visited.length);expect(deck.some(q=>seen.visited.includes(q))).toBe(false);
 });

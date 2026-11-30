@@ -36,7 +36,7 @@ async function run(){
    const db=env.authenticatedContext(uid,{email:'bt-fake@users.bt-exam.example.com'}).firestore();
    const at=Timestamp.fromDate(date),dayKey=day(date),weekKey=week(date),monthKey=dayKey.slice(0,7);
    const eid=overrideId||uid+'_q_'+dayKey+'_'+canonical(paper,index);
-   const right=selected===(paper==='past2024'||index===14?2:0),points=right?25:0;
+   const right=paper==='assessment'?selected===1:selected===(paper==='past2024'||index===14?2:0),points=right?25:0;
    const e={uid,paper,index,selected,remaining:right?15:0,points,attemptId,dayKey,weekKey,monthKey,outlet,outletWeekKey:weekKey+'__'+outlet,
     outletMonthKey:monthKey+'__'+outlet,activityDay:dayKey,earnedAt:at};
    const inc=(m,k,n)=>({...m,[k]:Number((m||{})[k]||0)+n});
@@ -112,6 +112,9 @@ async function run(){
    const rank=await getDoc(doc(db,'publicRanks',uid));assert.equal(rank.exists(),publicRank);if(publicRank)assert.equal(rank.data().totalPoints,100);
    console.log('Daily question scoring accepted for '+username+' ('+outlet+'); restarts, wrong first, cross-paper alias, separate day and separate users verified.');
   }
+  assert.equal(await write(profiles[0][0],'assessment',2,1,now),'saved');
+  assert.equal(await write(profiles[0][0],'assessment',2,1,now),'duplicate');
+  await assert.rejects(()=>write(profiles[0][0],'assessment',20,1,now),/permission-denied|PERMISSION_DENIED/);
   // Existing same-day legacy paper events cannot be credited again.
   const uid='test-matara-player',d=day(now),attemptId='legacy1234567890';
   await env.withSecurityRulesDisabled(async ctx=>{
