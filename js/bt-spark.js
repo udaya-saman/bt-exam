@@ -2,7 +2,7 @@
 (async()=>{
 'use strict';
 const config=window.BT_FIREBASE_CONFIG,VERSION='13.2.0';
-const APP_VERSION='4.7.29-arena';let latestUpdate=null;
+const APP_VERSION='4.7.30-arena';let latestUpdate=null;
 const OUTLETS=['Akuressa','Aluthgama','Ambalangoda','Embilipitiya','Galle','Karapitiya','Matara','Matara 02','Megalle','Monaragala','Tangalle','Unawatuna','Welipenna A','Welipenna B','Other'];
 const RESERVED=new Set(['indika','udaya']);
 const rankEligible=p=>p&&p.outlet!=='Other'&&!RESERVED.has(String(p.username||p.name||'').toLowerCase())&&!p.isAdmin;
@@ -81,6 +81,7 @@ async function diagnoseSyncFailure(err,e){
  if(type!=='permission')return {message:syncDetail(err),stop:['offline','quota','auth','account'].includes(type)};
  try{await F.getDocFromServer(F.doc(db,'syncChecks','daily-v4714'));}
  catch(probe){return {message:syncErrorType(probe)==='permission'?RULES_REQUIRED_MESSAGE:syncDetail(probe),stop:true};}
+ if(e.paper==='assessment')return {message:RULES_REQUIRED_MESSAGE,stop:false};
  try{await F.getDocFromServer(F.doc(db,'syncKeyChecks',e.paper+'_'+e.index));}
  catch(probe){
   return {message:syncErrorType(probe)==='permission'?KEY_REQUIRED_MESSAGE:syncDetail(probe),stop:syncErrorType(probe)!=='permission'};
@@ -258,10 +259,11 @@ function onResume(paper,saved){
 }
 function onFinish(){clearTimeout(cloudTimer);cloudTimer=null;pendingCloudSnapshot=null;if(user){localStorage.removeItem(akey());F.deleteDoc(F.doc(db,'savedSessions',user.uid)).catch(()=>{});}active=null;}
 async function onAnswer(a){
- if(!user||!profile||!active||active.paper!==a.paperId)return;
+ const assessment=a.paperId==='assessment';
+ if(!user||!profile||(!assessment&&(!active||active.paper!==a.paperId)))return;
  const index=Number(a.originalQuestionIndex),selected=Number(a.selectedOriginalIndex);
- const paper=active.paper,question=window.BT_EXAM_PAPERS?.[paper]?.qs?.[index];
- if(!Number.isInteger(index)||index<0||!question||!Number.isInteger(selected)||selected<-1||selected>=question.opts.length)return;
+ const paper=a.paperId,question=assessment?window.BTAssessmentPractice?.scoringKey(index):window.BT_EXAM_PAPERS?.[paper]?.qs?.[index];
+ if(!Number.isInteger(index)||index<0||!question||!Number.isInteger(selected)||selected<-1||selected>=(assessment?2**question.opts.length:question.opts.length))return;
  const uid=user.uid,earnedAt=Date.now(),earnedDate=new Date(earnedAt),answerDay=day(earnedDate),key=questionKey(paper,index);
  const id=dailyEventId(uid,answerDay,paper,index),q=getQueue();
  if(seenQuestion(uid,answerDay,key)||q.some(x=>x.uid===uid&&dailyEventId(uid,eventDay(x),x.paper,x.index)===id)){
@@ -269,7 +271,7 @@ async function onAnswer(a){
  }
  const correct=selected===question.ans;
  const remaining=correct?Math.max(0,Math.min(60,Math.floor(Number(a.remainingSeconds)||0))):0;
- const entry={id,uid,paper,index,selected,remaining,points:correct?10+remaining:0,attemptId:active.id,dayKey:answerDay,weekKey:week(earnedDate),monthKey:answerDay.slice(0,7),activityDay:answerDay,outlet:profile.outlet,earnedAt};
+ const entry={id,uid,paper,index,selected,remaining,points:correct?10+remaining:0,attemptId:assessment?a.attemptId:active.id,dayKey:answerDay,weekKey:week(earnedDate),monthKey:answerDay.slice(0,7),activityDay:answerDay,outlet:profile.outlet,earnedAt};
  q.push(entry);saveQueue(q);markQuestion(uid,answerDay,key);modeBadge();
  award(entry.points,entry.points>0,false,selected===-1);sync();
 }
@@ -282,6 +284,7 @@ function legacyAliases(paper,index){
  return [[paper,index]];
 }
 async function oldDailyEvent(tx,e){
+ if(e.paper==='assessment')return false;
  for(const [paper,index] of legacyAliases(e.paper,e.index)){
   // Older versions reserved a paper at its start; a session could cross midnight.
   // Look back up to three days, but only count events actually earned on this day.
@@ -296,7 +299,21 @@ async function oldDailyEvent(tx,e){
  }
  return false;
 }
-window.BTExamBridge={storageKey,getPapers:()=>window.BT_EXAM_PAPERS,getAttempt:()=>active,onPaperStart:o=>onStart(o.paperId),onPaperResume:o=>onResume(o.paperId,o.attempt),onQuestion,onAnswer,onPaperComplete:onFinish,onProgress:state=>saveCloudSession(state),onScreenChange:()=>promptUpdate()};
+function shownKey(uid,date){return 'bt-shown:'+uid+':'+date;}
+function shown(uid,date){try{return JSON.parse(localStorage.getItem(shownKey(uid,date)))||[];}catch(_){return [];}}
+function mergeShown(uid,date,items){localStorage.setItem(shownKey(uid,date),JSON.stringify([...new Set([...shown(uid,date),...items])]));}
+function alreadyShown(paper,index){
+ if(!user)return false;
+ const date=day(),key=questionKey(paper,index);
+ return shown(user.uid,date).includes(key)||seenQuestion(user.uid,date,key);
+}
+function present(paper,index){
+ if(!user)return;
+ const uid=user.uid,date=day(),key=questionKey(paper,index);
+ mergeShown(uid,date,[key]);
+ F.setDoc(F.doc(db,'users',uid,'questionDays',date),{seen:F.arrayUnion(key)},{merge:true}).catch(err=>console.info('Question order saved on this device.',err.code));
+}
+window.BTExamBridge={alreadyShown,present,practiceScope:()=>user?user.uid+'/'+day():'guest',storageKey,getPapers:()=>window.BT_EXAM_PAPERS,getAttempt:()=>active,onPaperStart:o=>onStart(o.paperId),onPaperResume:o=>onResume(o.paperId,o.attempt),onQuestion,onAnswer,onPaperComplete:onFinish,onProgress:state=>saveCloudSession(state),onScreenChange:()=>promptUpdate()};
 let cloudTimer=null, pendingCloudSnapshot=null;
 function saveCloudSession(snapshot){
  if(!user||!navigator.onLine)return;
@@ -355,7 +372,7 @@ async function syncPass(uid){
  try{
   if(user?.uid!==uid)return;
   syncIssue='';
-  const queueKey=qkey(),done=[],maximum={past2024:29,questions:40,paper1:50,paper2:50,paper3:45};
+  const queueKey=qkey(),done=[],maximum={past2024:29,questions:40,paper1:50,paper2:50,paper3:45,assessment:97};
   const readQueue=()=>{try{return JSON.parse(localStorage.getItem(queueKey)||'[]')}catch(_){return []}};
   const removeEntry=id=>localStorage.setItem(queueKey,JSON.stringify(readQueue().filter(item=>item.id!==id)));
   const handled=new Set(),repaired=new Set();
@@ -1411,6 +1428,11 @@ async function session(u){
     snap=await readSessionDoc(F.doc(db,'users',u.uid));
   }
   if(!snap.exists()){gate('setup',navigator.onLine?'We could not open your account. Please reopen the app or ask for help.':'Turn on mobile data or connect to Wi-Fi once to load your player card on this device.');return;}
+  if(auth?.currentUser?.uid!==u.uid)return;
+  const today=day();
+  try{const exposure=await readSessionDoc(F.doc(db,'users',u.uid,'questionDays',today),true);
+   if(exposure?.exists())mergeShown(u.uid,today,exposure.data().seen||[]);
+  }catch(err){console.info('Using local question order.',err.code);}
   if(auth?.currentUser?.uid!==u.uid)return;
   profile={...snap.data(),uid:u.uid};rememberUsername(profile.username);
   const adminDocument=await readSessionDoc(F.doc(db,'admins',u.uid),true);

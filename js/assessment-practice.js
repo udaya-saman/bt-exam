@@ -1,7 +1,7 @@
 /* Pizza Arena — bilingual 2025–2026 assessment practice, carefully deduplicated.
  * Source text comes from the preserved scanned assessment JSON files.
  * Sinhala questions/options come from the uploaded All-Assessment-Questions.xlsx.
- * Provisional answers are deliberately NOT sent to Firestore or leaderboards.
+ * Graded choices use stable source rows and original option numbers for scoring.
  */
 (function(global){
   'use strict';
@@ -12,7 +12,7 @@
   ];
   const TRANSLATIONS=[1,2,3,4].map(n=>'./assessments/si-part-'+n+'.json');
   const ANSWERS='./assessments/proposed-answers.json';
-  // Separate session: never touch ranked paper state, storage or Firebase.
+  let bank=[],scope=null,attemptId;
   let questions=[],loaded=false,loading=null;
   let index=0,chosen=new Set(),finished=false,translated=false,complete=false,started=false;
   let right=0,wrong=0,skipped=0,reviewed=0,remaining=60,deadline=0,interval=null,warned=false,outcome=null;
@@ -76,7 +76,7 @@
         record.sources=[...(sourceGroups.get(record.topic)||new Set([record.source]))];
       }
       if(records.length!==86||proposals.excludedDuplicateRows.length!==11)throw Error('Expected 86 unique assessment practice questions');
-      questions=records;loaded=true;
+      bank=records;questions=records;loaded=true;
       return records;
     })().catch(err=>{loading=null;throw err});
     return loading;
@@ -208,13 +208,20 @@
         outcome=correct?'correct':'wrong';
       }
     }else{reviewed++;outcome=reason==='timeout'?'timeout':'review';}
+    if(gradable(q)&&scope?.split('/')[0]===currentScope().split('/')[0]){
+      const mask=[...chosen].reduce((value,n)=>value|(1<<q.order[n-1]),0);
+      global.BTExamBridge?.onAnswer?.({paperId:'assessment',originalQuestionIndex:q.row-1,selectedOriginalIndex:reason==='timeout'?-1:mask,remainingSeconds:remaining,correct:outcome==='correct',attemptId});
+    }
     updateScore();updateChoices();feedback(q);
     if(gradable(q))global.playFeedback?.(outcome==='correct');
   }
   function render(){
-    stopTimer();const q=current();if(!q)return;
+    stopTimer();
+    while(current()&&global.BTExamBridge?.alreadyShown?.('assessment',current().row-1))questions.splice(index,1);
+    const q=current();if(!q){showComplete();return;}
+    global.BTExamBridge?.present?.('assessment',q.row-1);
     chosen=new Set();finished=false;translated=false;outcome=null;warned=false;remaining=60;
-    get('quiz-paper-label').textContent='Assessment Practice · No ranking points';
+    get('quiz-paper-label').textContent='Assessment Practice';
     get('quiz-q-info').textContent='Question '+(index+1)+' of '+questions.length;
     get('q-badge').textContent='Q'+(index+1)+' · Assessment Practice';
     get('prog-fill').style.width=Math.round(index/questions.length*100)+'%';
@@ -241,18 +248,25 @@
     stopTimer();complete=true;finished=true;
     get('quiz-q-info').textContent=questions.length+' of '+questions.length+' completed';
     get('q-badge').textContent='Assessment Practice';
-    get('q-text').textContent='Practice complete!';
+    get('q-text').textContent=questions.length?'Practice complete!':'No more questions today';
     get('q-text').lang='en';get('translate-btn').hidden=true;
     get('prog-fill').style.width='100%';get('timer-fill').style.width='0%';get('timer-val').textContent='0:00';
     get('next-btn').classList.remove('show');get('opts').replaceChildren();
     const card=create('div','result-card correct-card');
     card.append(create('div','rc-title correct-t','Practice score: '+score()+'%'),
       create('div','rc-eng',right+' correct · '+wrong+' incorrect · '+skipped+' timed out · '+reviewed+' ungraded review questions'),
-      create('div','rc-si','Practice only. No leaderboard points. Written and invalid-choice questions are not graded.'));
+      create('div','rc-si','Written questions and questions without a valid choice are for review.'));
     get('result-area').replaceChildren(card);updateScore();
     document.getElementById('assessment-practice-root').scrollTop=0;
   }
+  const currentScope=()=>global.BTExamBridge?.practiceScope?.()||'guest';
   function begin(){
+    scope=currentScope();attemptId=crypto.randomUUID();
+    questions=global.shuffle(bank.filter(q=>!global.BTExamBridge?.alreadyShown?.('assessment',q.row-1))).map(q=>{
+      const order=global.shuffle(q.opts.map((_,i)=>i));
+      return {...q,order,opts:order.map(i=>q.opts[i]),siOpts:order.map(i=>q.siOpts[i]),
+        answer:{...q.answer,correct:order.flatMap((original,i)=>q.answer.correct?.includes(original+1)?[i+1]:[])}};
+    });
     stopTimer();index=0;right=wrong=skipped=reviewed=0;complete=false;started=true;
     render();
   }
@@ -267,24 +281,26 @@
   function home(){
     if(!active())return;
     if(!started||complete){global.showScreen('home');return;}
-    global.showModal({icon:'🏠',title:'Return to Home?',msg:'Your practice session will be kept until you close or reload the app.',confirmText:'Home',cancelText:'Continue',onConfirm:()=>global.showScreen('home')});
+    global.showModal({icon:'🏠',title:'Return to Home?',msg:'You can return to the remaining questions later today.',confirmText:'Home',cancelText:'Continue',onConfirm:()=>global.showScreen('home')});
   }
   function reset(){
     if(!active()||!loaded)return;
-    global.showModal({icon:'🔄',title:'Reset Assessment Practice?',msg:'Restart all 86 practice questions and clear this practice score?',confirmText:'Reset',cancelText:'Continue',onConfirm:()=>{if(active())begin();}});
+    global.showModal({icon:'🔄',title:'Reset Assessment Practice?',msg:'Start a new shuffle of today’s remaining questions?',confirmText:'Reset',cancelText:'Continue',onConfirm:()=>{if(active())begin();}});
   }
   function onScreenChange(id){
     if(id!=='assessment-practice'){
+      if(scope&&scope!=='guest')started=false;
       if(interval!==null){remaining=Math.max(0,Math.min(60,Math.ceil((deadline-Date.now())/1000)));stopTimer();}
       return;
     }
+    if(started&&scope!==currentScope()){started=false;stopTimer();}
     if(started&&!complete&&translated){translated=false;updateLanguage();if(finished)feedback(current());}
     if(loaded&&!started){begin();return;}
     if(started&&!finished&&!complete&&interval===null)startTimer();
   }
   async function open(){
     global.initAudio?.();global.showScreen('assessment-practice');
-    if(started){return;}
+    if(started){if(complete&&scope!==currentScope())begin();return;}
     get('q-text').textContent='Loading bilingual questions…';get('opts').replaceChildren();
     get('result-area').replaceChildren();get('next-btn').classList.remove('show');
     try{await load();if(active()&&!started)begin();}
@@ -295,5 +311,7 @@
       console.warn('Assessment practice:',error);
     }
   }
-  global.BTAssessmentPractice={open,load,getQuestions:()=>questions.slice(),translate,home,reset,next,onScreenChange};
+  global.BTAssessmentPractice={open,load,scoringKey:index=>{
+    const q=bank.find(item=>item.row===index+1);return q&&gradable(q)?{opts:q.opts,ans:q.answer.correct.reduce((mask,n)=>mask|(1<<(n-1)),0)}:null;
+  },getQuestions:()=>questions.slice(),translate,home,reset,next,onScreenChange};
 })(window);

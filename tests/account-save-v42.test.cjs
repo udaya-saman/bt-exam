@@ -149,7 +149,7 @@ function input(base,overrides={}){return {...base,name:profile.username,avatar:'
   getDoc:async ref=>{onlineReads++;return ref.collection==='usernames'?registryDoc:ref.collection==='users'?userDoc:{exists:()=>false};},
   onSnapshot:()=>()=>{},
  };
- const offlineCtx={
+ const offlineCtx={day:()=> '2026-12-01',mergeShown:()=>{},
   navigator:{onLine:false},
   norm: value=>String(value).trim().toLowerCase(),
   valid:n=>/^[A-Za-z0-9._-]{3,24}$/.test(n),
