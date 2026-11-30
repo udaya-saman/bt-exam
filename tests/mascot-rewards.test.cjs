@@ -154,3 +154,23 @@ for(const target of [10,25,50]){
  assert.equal(rw.bestCorrectRun(history,4),target-4);
  assert.equal(rw.bestCorrectRun([...history,{id:'timeout',at:target+1,points:0}]),target);
 }
+
+const launch=rw.streakLaunch,firstDay='2026-11-29',nextDay='2026-11-30';
+const receipts=[
+ {id:'before',at:launch-1,day:firstDay,points:25},
+ {id:'start',at:launch,day:firstDay,points:20},
+ {id:'after',at:launch+86400000,day:nextDay,points:10}
+];
+const counts={[firstDay]:2,[nextDay]:1,'2026-11-28':150};
+for(const cached of [true,false]){
+ assert.equal(rw.scopedCorrectRun(receipts,counts,launch,firstDay,0,cached),2);
+ assert.equal(rw.scopedCorrectRun(receipts,{[nextDay]:1},launch+2,firstDay,launch+1,cached),1);
+}
+assert.equal(rw.scopedCorrectRun(receipts.slice(1),counts,launch,firstDay,0,true),1,'Partial days cannot join unverified runs');
+const memory=new Map(),store={getItem:k=>memory.get(k),setItem:(k,v)=>memory.set(k,v)};
+for(const [i,event] of receipts.entries())rw.recordConfirmedAnswer(store,'one',0,i+1,{earnedAt:event.at,points:event.points});
+assert.equal(rw.deviceRun(store,'one',0).best,2);
+rw.recordConfirmedAnswer(store,'one',0,5,{earnedAt:launch+90000000,points:20});
+assert.equal(rw.deviceRun(store,'one',0).run,1,'An unseen answer breaks the local sequence');
+assert.equal(rw.deviceRun(store,'one',1).best,undefined);
+assert.equal(rw.deviceRun(store,'two',0).best,undefined);

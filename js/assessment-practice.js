@@ -119,7 +119,9 @@
   }
   function tick(){
     if(!active()){stopTimer();return;}
+    const previous=remaining;
     remaining=Math.max(0,Math.min(60,Math.ceil((deadline-Date.now())/1000)));
+    if(!finished)global.playCountdownTick?.(previous,remaining);
     timerUI();
     if(remaining===0)finish('timeout');
   }

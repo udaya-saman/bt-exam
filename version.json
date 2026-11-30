@@ -1,5 +1,5 @@
 {
-  "version": "4.7.28-arena",
-  "released": "2026-11-29",
-  "notes": "Pizza-making loading mascot, correct-answer streak medals, outlet heroes, and English-first screens."
+  "version": "4.7.29-arena",
+  "released": "2026-12-01",
+  "notes": "Final countdown ticks, player podium medals, leaderboard return state and launch-scoped answer streaks."
 }

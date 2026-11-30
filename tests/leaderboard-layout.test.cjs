@@ -5,7 +5,7 @@ const app=fs.readFileSync('js/bt-spark.js','utf8');
 const css=fs.readFileSync('css/arena-polish-v43.css','utf8');
 const html=fs.readFileSync('index.html','utf8');
 const sw=fs.readFileSync('sw.js','utf8');
-const start=app.indexOf('function board(keepScroll=false){');
+const start=app.indexOf('function board(keepScroll=false,restore=null){');
 const end=app.indexOf('\nfunction attachPlayerDetails',start);
 assert.ok(start>=0&&end>start,'leaderboard renderer exists');
 const src=app.slice(start,end);
@@ -16,8 +16,8 @@ assert.match(src,/place\.textContent=String\(outletView\?r.rank:places\.get\(r\)
 assert.match(css,/\.pg-standings-scroll\{[^}]*overflow-y:auto/);
 assert.match(css,/\.pg-board-footer\{[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
 assert.match(css,/\.panel\{[^}]*overflow:hidden!important/);
-assert.ok(html.includes('arena-polish-v43.css?v=4.7.28'));
-assert.ok(sw.includes('arena-polish-v43.css?v=4.7.28'));
+assert.ok(html.includes('arena-polish-v43.css?v=4.7.29'));
+assert.ok(sw.includes('arena-polish-v43.css?v=4.7.29'));
 assert.doesNotMatch(src,/The crown is waiting!/,'The empty crown waiting panel is removed');
 assert.ok(app.includes('if(boardOpen&&!root.hidden)board(true);'));
 function el(tag='div'){
@@ -95,7 +95,7 @@ assert.ok(css.includes('*::-webkit-scrollbar{'),'WebKit scrollbar concealed');
 assert.match(css,/arenaFirstGlow/,'first-place glow');
 assert.match(css,/arenaFirstSweep/,'first-place shimmer');
 assert.match(css,/prefers-reduced-motion:reduce/,'animation accessible');
-assert.match(src,/first.className='arena-first-rank'/,'first-place numeric badge');
+assert.doesNotMatch(src,/arena-first-rank/);assert.match(src,/className='arena-podium-medal'/);
 assert.ok(!nav.includes("#'+"),'celebration rank labels contain no number sign');
 assert.ok(!app.includes("'#'+"),'displayed ranks contain no number sign');
 const detailStart=app.indexOf('function playerDetails(uid){'),detailEnd=app.indexOf('async function showRankMascot',detailStart);

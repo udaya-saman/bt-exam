@@ -280,7 +280,7 @@ button { outline: none; border: none; font-family: inherit; }
 <link rel="stylesheet" href="./css/pizza-arena-v40.css?v=4.0.1">
 <link rel="stylesheet" href="./css/player-card-v42.css?v=4.2.0">
 <link rel="stylesheet" href="./study/lesson-player.css?v=4.7.22">
-<link rel="stylesheet" href="./css/arena-polish-v43.css?v=4.7.28">
+<link rel="stylesheet" href="./css/arena-polish-v43.css?v=4.7.29">
 <link rel="stylesheet" href="./css/assessment-practice.css?v=4.7.10">
 <link rel="stylesheet" href="./css/questions-v477.css?v=4.7.19">
 <link rel="stylesheet" href="./css/press-feedback-v477.css?v=4.7.16">
@@ -1343,6 +1343,18 @@ function initAudio() {
   if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
 }
 
+// Polling is faster than the displayed clock. Only sound a newly displayed second.
+function playCountdownTick(previous,remaining){
+  if(remaining===previous||remaining<1||remaining>15||document.hidden||!soundEnabled||audioCtx?.state!=='running')return;
+  const now=audioCtx.currentTime,click=audioCtx.createOscillator(),volume=audioCtx.createGain();
+  click.type='triangle';click.frequency.setValueAtTime(1750,now);
+  click.frequency.exponentialRampToValueAtTime(680,now+.032);
+  volume.gain.setValueAtTime(.001,now);volume.gain.exponentialRampToValueAtTime(.12,now+.003);
+  volume.gain.exponentialRampToValueAtTime(.001,now+.038);
+  click.connect(volume);volume.connect(audioCtx.destination);
+  click.onended=()=>{click.disconnect();volume.disconnect();};
+  click.start(now);click.stop(now+.04);
+}
 function playArenaWin() {
   if (!soundEnabled || !(window.AudioContext || window.webkitAudioContext)) return;
   initAudio();
@@ -1687,7 +1699,9 @@ function startTimer() {
   updateTimerUI();
   if (timeLeft <= 0) { setTimeout(() => timeoutQ(), 0); return; }
   timerInterval = setInterval(() => {
+    const previous=timeLeft;
     timeLeft = Math.max(0, 60 - Math.floor(Math.max(0, Date.now() - btQuestionStartedAt) / 1000));
+    if(!answered&&document.getElementById('quiz').classList.contains('active'))playCountdownTick(previous,timeLeft);
     updateTimerUI();
     if (timeLeft <= 0) { clearTimer(); timeoutQ(); }
   }, 250);
@@ -1865,7 +1879,7 @@ function confirmModal() {
   }
 </script>
 <!-- BT-SPARK-INTEGRATION-v3 -->
-<script src="./js/bt-rewards.js?v=4.7.28"></script>
+<script src="./js/bt-rewards.js?v=4.7.29"></script>
 <script src="./js/arena-inbox.js?v=4.7.26"></script>
 <script src="./js/arena-navigation-ranks.js?v=4.7.17"></script>
 <script src="./firebase-config.js"></script>
@@ -1874,7 +1888,7 @@ function confirmModal() {
 <script defer src="./js/pizza-reference.js?v=4.7.18"></script>
 <script defer src="./study/lesson-art.js?v=4.7.17"></script>
 <script defer src="./study/lesson-player.js?v=4.7.28"></script>
-<script defer src="./js/assessment-practice.js?v=4.7.28"></script>
+<script defer src="./js/assessment-practice.js?v=4.7.29"></script>
 <script defer src="./js/press-feedback-v477.js?v=4.7.7"></script>
 </body>
 </html>
