@@ -393,7 +393,7 @@ test('Leaderboard keeps podium and equal-width actions fixed while #4+ rows scro
   await page.evaluate(()=>{
    const root=document.getElementById('bt-spark-root');
    root.hidden=false;root.className='arena-board-mode arena-leaderboard-layout';
-   root.innerHTML='<div class="panel"><h2>🏆 LEADERBOARD</h2><div id="bt-spark-content"><div class="pg-nav"><button>THIS WEEK</button><button>ALL TIME</button><button>OUTLETS</button></div><div class="pg-podium">'+[1,2,3].map(i=>'<div class="pg-podium-item arena-player-podium arena-rank-'+i+'">'+(i===1?'<span class="arena-first-rank">1</span>':'')+'<div>🏅</div><img src="./images/default-avatar.png" alt=""><strong>'+(i===1?'Sandamini Dilrukshi Jayasinghe':'Player '+i)+'</strong><small>100 PTS</small></div>').join('')+'</div><div class="pg-section">PLAYER STANDINGS</div><input type="text" class="pg-board-search" aria-label="Search username or outlet"><div class="pg-standings-scroll">'+Array.from({length:30},(_,i)=>'<div class="pg-leader-card arena-player-standing"><span class="pg-place">'+(i+4)+'</span><img class="pg-avatar" src="./images/default-avatar.png"><div class="pg-person"><strong>Player '+(i+4)+'</strong><small>Matara</small></div><span class="pg-score">20 PTS</span></div>').join('')+'</div><div class="pg-board-footer"><button class="pg-btn-green">👤 MY PROFILE</button><button class="pg-btn-red">CLOSE</button></div></div></div>';
+   root.innerHTML='<div class="panel"><h2>🏆 LEADERBOARD</h2><div id="bt-spark-content"><div class="pg-nav"><button>THIS WEEK</button><button>ALL TIME</button><button>OUTLETS</button></div><div class="pg-podium">'+[1,2,3].map(i=>'<div class="pg-podium-item arena-player-podium arena-rank-'+i+'">'+(i===1?'<span class="arena-podium-shine"></span>':'')+'<span class="arena-podium-medal">'+i+'</span><img src="./images/default-avatar.png" alt=""><strong>'+(i===1?'Sandamini Dilrukshi Jayasinghe':'Player '+i)+'</strong><small>100 PTS</small></div>').join('')+'</div><div class="pg-section">PLAYER STANDINGS</div><input type="text" class="pg-board-search" aria-label="Search username or outlet"><div class="pg-standings-scroll">'+Array.from({length:30},(_,i)=>'<div class="pg-leader-card arena-player-standing"><span class="pg-place">'+(i+4)+'</span><img class="pg-avatar" src="./images/default-avatar.png"><div class="pg-person"><strong>Player '+(i+4)+'</strong><small>Matara</small></div><span class="pg-score">20 PTS</span></div>').join('')+'</div><div class="pg-board-footer"><button class="pg-btn-green">👤 MY PROFILE</button><button class="pg-btn-red">CLOSE</button></div></div></div>';
   });
   await expect(page.locator('.pg-standings-scroll .pg-leader-card')).toHaveCount(30);
   const before=await page.evaluate(()=>{
@@ -409,7 +409,7 @@ test('Leaderboard keeps podium and equal-width actions fixed while #4+ rows scro
     panelClient:panel.clientWidth,panelScroll:panel.scrollWidth,
     buttons:[...footer.querySelectorAll('button')].map(rect),scrollbarWidth:getComputedStyle(rows).scrollbarWidth,webkitScrollbar:getComputedStyle(rows,'::-webkit-scrollbar').display,firstAnimation:getComputedStyle(document.querySelector('.pg-podium-item.arena-rank-1')).animationName,
     firstDuration:getComputedStyle(document.querySelector('.pg-podium-item.arena-rank-1')).animationDuration,
-    sweepDuration:getComputedStyle(document.querySelector('.pg-podium-item.arena-rank-1'),'::after').animationDuration,
+    sweepDuration:getComputedStyle(document.querySelector('.arena-podium-shine'),'::after').animationDuration,
     podiumGeometry:[...podium.querySelectorAll('.pg-podium-item')].map(rect),
     firstName:(()=>{
      const el=podium.querySelector('.arena-rank-1 strong'),style=getComputedStyle(el);
@@ -601,6 +601,22 @@ test('Player card contact is round and gold at the bottom and absent from standi
   await page.goto('http://127.0.0.1:8765/index.html',{waitUntil:'load'});
   const list=page.locator('.pg-standings-scroll'),trigger=page.getByRole('button',{name:'Contact Udaya Saman'});
   await expect(list).toBeVisible();await expect(trigger).toBeHidden();
+  const podium=page.locator('.pg-podium');
+  await expect(podium.locator('.arena-first-rank')).toHaveCount(0);
+  const sizes=await podium.locator('.arena-player-podium').evaluateAll(cells=>cells.map(cell=>{
+   const tile=cell.getBoundingClientRect(),medal=cell.querySelector('.arena-podium-medal').getBoundingClientRect();
+   return {cx:Math.abs(tile.x+tile.width/2-medal.x-medal.width/2),cy:Math.abs(tile.y-medal.y-medal.height/2),avatar:cell.querySelector('img').getBoundingClientRect().width};
+  }));
+  expect(sizes).toHaveLength(3);
+  for(const item of sizes){expect(item.cx).toBeLessThan(2);expect(item.cy).toBeLessThan(2);expect(item.avatar).toBeGreaterThan(42);}
+  expect(sizes[0].avatar).toBeGreaterThan(sizes[1].avatar);expect(sizes[1].avatar).toBe(sizes[2].avatar);
+  await page.getByRole('button',{name:'ALL TIME',exact:true}).click();
+  const filter=page.getByPlaceholder('Search username or outlet');await filter.fill('Player 14');
+  await list.locator('.pg-leader-card').first().click();
+  await page.getByRole('button',{name:'Back to leaderboard'}).click();
+  await expect(filter).toHaveValue('Player 14');await expect(list.locator('.pg-leader-card')).toHaveCount(1);
+  await expect(page.getByRole('button',{name:'ALL TIME',exact:true})).not.toHaveClass(/alt/);
+  await filter.fill('');
   await list.evaluate(el=>el.scrollTop=el.scrollHeight);await expect(page.locator('.arena-contact-trigger')).toHaveCount(0);
   await page.getByRole('button',{name:/MY PROFILE/}).click();
   const profile=page.locator('#bt-spark-root.arena-profile-mode');await expect(profile).toBeVisible();
@@ -614,6 +630,7 @@ test('Player card contact is round and gold at the bottom and absent from standi
   await profile.evaluate(el=>el.scrollTop-=12);await expect(trigger).toBeHidden();
   await profile.evaluate(el=>el.scrollTop=el.scrollHeight);await trigger.click();
   const dialog=page.getByRole('dialog',{name:'Udaya Saman'});await expect(dialog).toBeVisible();
+  await expect(dialog.locator('.arena-contact-photo')).toHaveCSS('margin-top','75px');
   const name=dialog.getByRole('heading',{name:'Udaya Saman'});await expect(name).toBeVisible();await expect(name).toHaveCSS('color','rgb(51, 51, 51)');
   await expect(dialog.getByText('BSc (Hons) in Information Technology and Management')).toBeVisible();
   await expect(dialog.getByText('University of Moratuwa, Sri Lanka.')).toBeVisible();
@@ -648,7 +665,7 @@ test('Outlet crown uses the selected period, a square medal, and the complete le
    await expect(rows).toHaveCount(14);await expect(rows.first()).toContainText(name);await expect(rows.nth(2)).toContainText('Tangalle');
    const left=await tile.boundingBox(),right=await copy.boundingBox();
    expect(Math.abs(left.height-left.width)).toBeLessThan(1);
-   expect(right.x).toBeGreaterThan(left.x+left.width);
+   expect(right.x-left.x-left.width).toBeGreaterThanOrEqual(21);
    expect(Math.abs(left.y+left.height/2-right.y-right.height/2)).toBeLessThan(1);
    expect(await copy.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
    await expect(tile.locator('span')).toHaveCSS('animation-name','crownMedalPulse');
@@ -658,6 +675,8 @@ test('Outlet crown uses the selected period, a square medal, and the complete le
   const stats=page.locator('.arena-detail-stats');
   expect(await stats.locator('small').allTextContents()).toEqual(['Rank','Average accuracy','Total points','Average points','Active players','Outlet Hero']);
   await expect(stats.locator('strong').last()).toHaveText('P1');
+  await page.goBack();await expect(crown).toBeVisible();await expect(copy.locator('span')).toHaveText('Matara');
+  await crown.click();
   await page.evaluate(()=>window.BTExamUI.openBoard());await expect(page.getByRole('button',{name:'OUTLETS',exact:true})).toBeVisible();
   await expect(crown).toHaveCount(0);
  }
@@ -691,4 +710,25 @@ test('Loading, sign-in actions and notification scroll boundaries on a phone',as
  await feed.evaluate(el=>el.scrollTop=el.scrollHeight);expect(await feed.evaluate(el=>el.scrollTop)).toBeGreaterThan(0);
  expect(await bounds()).toEqual(before);expect(before[1]+(await actions.boundingBox()).height).toBeLessThanOrEqual(660);
  await expect(feed.locator('li').last()).toBeInViewport();
+});
+
+test('Each timed mode sounds one tick per displayed second from 15 through 1',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/index.html');
+ await page.locator('#arena-loading').waitFor({state:'detached'});
+ await page.evaluate(()=>{
+  document.getElementById('bt-spark-root').hidden=true;
+  const param={setValueAtTime(){},exponentialRampToValueAtTime(){}};
+  window.tickCount=0;
+  audioCtx={state:'running',currentTime:0,createOscillator:()=>({frequency:param,connect(){},disconnect(){},start(){if(this.type==='triangle')window.tickCount++;},stop(){}}),createGain:()=>({gain:param,connect(){},disconnect(){}})};
+  soundEnabled=true;
+ });
+ await page.clock.install();
+ await page.evaluate(()=>startPaper('paper1'));
+ await page.clock.runFor(44000);expect(await page.evaluate(()=>tickCount)).toBe(0);
+ await page.clock.runFor(15000);expect(await page.evaluate(()=>tickCount)).toBe(15);
+ await page.clock.runFor(2000);expect(await page.evaluate(()=>tickCount)).toBe(15);
+ await page.evaluate(async()=>{showScreen('home');await BTAssessmentPractice.open();});
+ await page.clock.runFor(45000);expect(await page.evaluate(()=>tickCount)).toBe(16);
+ await page.evaluate(()=>toggleSound());await page.clock.runFor(1000);expect(await page.evaluate(()=>tickCount)).toBe(16);
+ await page.evaluate(()=>toggleSound());await page.clock.runFor(14000);expect(await page.evaluate(()=>tickCount)).toBe(29);
 });

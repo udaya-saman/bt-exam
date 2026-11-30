@@ -26,6 +26,43 @@
     }
     return best;
   }
+  const streakLaunch=Date.parse('2026-11-29T20:57:39+05:30');
+  function streakKey(uid,reset){return 'bt-confirmed-run:'+uid+':'+reset;}
+  function deviceRun(storage,uid,reset){
+    try{return JSON.parse(storage.getItem(streakKey(uid,reset)))||{};}catch(_){return {};}
+  }
+  // Older production rules may only allow individual receipts. Track newly committed
+  // answers on this device too. A gap in the transaction sequence breaks the local run.
+  function recordConfirmedAnswer(storage,uid,reset,ordinal,event){
+    if(event.earnedAt<streakLaunch||event.earnedAt<=reset)return;
+    const old=deviceRun(storage,uid,reset);
+    if(ordinal<=(old.ordinal||0))return;
+    const consecutive=ordinal===old.ordinal+1&&event.earnedAt>=old.at;
+    const run=event.points>0?(consecutive?old.run+1:1):0;
+    const value={ordinal,at:event.earnedAt,run,best:Math.max(old.best||0,run)};
+    try{storage.setItem(streakKey(uid,reset),JSON.stringify(value));}catch(_){}
+  }
+  function scopedCorrectRun(events,activity,start,firstDay,reset,fromCache){
+    if(!fromCache)return bestCorrectRun(events,start-1);
+    // A partial offline day can omit an incorrect answer. Join only complete days.
+    const byDay=new Map();
+    for(const event of events){
+      if(event.at<=reset||event.day<firstDay)continue;
+      if(!byDay.has(event.day))byDay.set(event.day,[]);
+      byDay.get(event.day).push(event);
+    }
+    let run=0,best=0;
+    for(const date of Object.keys(activity).filter(d=>d>=firstDay).sort()){
+      const batch=byDay.get(date)||[];
+      if(batch.length!==activity[date]){run=0;continue;}
+      batch.sort((a,b)=>a.at-b.at||a.id.localeCompare(b.id));
+      for(const event of batch){
+        if(event.at<start)continue;
+        run=event.points>0?run+1:0;best=Math.max(run,best);
+      }
+    }
+    return best;
+  }
   function achievements(profile,today,weekKey,outletCrown=false){
     const p=profile||{},points=Math.max(0,Number(p.totalPoints||0)),correct=Math.max(0,Number(p.correctAnswers||0));
     const currentStreak=streak(p.dailyActivity||{},today);
@@ -103,5 +140,5 @@
     const start=shiftDay(iso,-weekday),end=shiftDay(start,6);
     return {start,end,daysRemaining:7-weekday};
   }
-  root.BTRewards={bestCorrectRun,achievements,streak,level,season,shiftDay};
+  root.BTRewards={streakLaunch,deviceRun,recordConfirmedAnswer,bestCorrectRun,scopedCorrectRun,achievements,streak,level,season,shiftDay};
 })(typeof window!=='undefined'?window:globalThis);

@@ -3,7 +3,7 @@
    username and a ranked-outlet player must record an accepted answer. */
 const fs=require('fs'), assert=require('node:assert/strict');
 const {initializeTestEnvironment}=require('@firebase/rules-unit-testing');
-const {doc,setDoc,getDoc,getDocs,collection,query,where,runTransaction,Timestamp}=require('firebase/firestore');
+const {doc,setDoc,getDoc,getDocs,collection,query,where,documentId,runTransaction,Timestamp}=require('firebase/firestore');
 const p=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Colombo',year:'numeric',month:'2-digit',day:'2-digit'});
 function day(d){const parts=p().formatToParts(d),g=type=>parts.find(x=>x.type===type).value;return g('year')+'-'+g('month')+'-'+g('day');}
 function week(d){const x=new Date(day(d)+'T00:00:00Z');x.setUTCDate(x.getUTCDate()-(x.getUTCDay()+6)%7);return x.toISOString().slice(0,10);}
@@ -105,6 +105,7 @@ async function run(){
    const db=env.authenticatedContext(uid).firestore();
    const receipts=collection(db,'scoreEvents');
    assert.equal((await getDocs(query(receipts,where('uid','==',uid)))).size,5);
+   assert.equal((await getDocs(query(receipts,where('uid','==',uid),where(documentId(),'>=',uid+'_q_'+day(now)+'_')))).size,4);
    await assert.rejects(()=>getDocs(query(receipts,where('uid','==','someone-else'))),/permission-denied|PERMISSION_DENIED/);
    await assert.rejects(()=>getDocs(receipts),/permission-denied|PERMISSION_DENIED/);
    const updated=await getDoc(doc(db,'users',uid));assert.equal(updated.data().totalPoints,100);assert.equal(updated.data().totalAnswers,5);assert.equal(updated.data().correctAnswers,4);

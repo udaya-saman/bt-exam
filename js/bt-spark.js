@@ -2,7 +2,7 @@
 (async()=>{
 'use strict';
 const config=window.BT_FIREBASE_CONFIG,VERSION='13.2.0';
-const APP_VERSION='4.7.28-arena';let latestUpdate=null;
+const APP_VERSION='4.7.29-arena';let latestUpdate=null;
 const OUTLETS=['Akuressa','Aluthgama','Ambalangoda','Embilipitiya','Galle','Karapitiya','Matara','Matara 02','Megalle','Monaragala','Tangalle','Unawatuna','Welipenna A','Welipenna B','Other'];
 const RESERVED=new Set(['indika','udaya']);
 const rankEligible=p=>p&&p.outlet!=='Other'&&!RESERVED.has(String(p.username||p.name||'').toLowerCase())&&!p.isAdmin;
@@ -435,9 +435,10 @@ async function syncPass(uid){
         outletMonthlyPoints:change(b.outletMonthlyPoints,mk,outletCredit),outletAnswers:change(b.outletAnswers,e.outlet,1),
         outletWeeklyAnswers:change(b.outletWeeklyAnswers,wk,1),outletMonthlyAnswers:change(b.outletMonthlyAnswers,mk,1),updatedAt:F.serverTimestamp()});
      }
-     return 'saved';
+     return {ordinal:Number(p.totalAnswers||0)+1,reset:p.scoreResetAt?.toMillis?.()||0};
     });
     }
+    if(outcome?.ordinal)window.BTRewards?.recordConfirmedAnswer(localStorage,uid,outcome.reset,outcome.ordinal,e);
     done.push(queued.id);removeEntry(queued.id);markQuestion(uid,e.activityDay,questionKey(e.paper,e.index));
     if(outcome==='duplicate'&&user?.uid===uid&&active?.id===e.attemptId)note('This question has already been answered today. No extra points were added.');
    }catch(err){
@@ -593,17 +594,20 @@ function addProfileContact(box){
  };
 }
 
-function board(keepScroll=false){
- if(!root.classList.contains('arena-leaderboard-layout')||root.hidden){period='weekly';outletView=false;showAllPlayers=false;}
+function board(keepScroll=false,restore=null){
+ if(restore){period=restore.period;outletView=restore.outletView;showAllPlayers=restore.showAllPlayers;}
+ else if(!root.classList.contains('arena-leaderboard-layout')||root.hidden){period='weekly';outletView=false;showAllPlayers=false;}
  const previousLayout=keepScroll&&root.classList.contains('arena-leaderboard-layout');
- const previousScroll=previousLayout?(root.querySelector('.pg-standings-scroll')?.scrollTop||0):0;
+ const previousScroll=restore?.scroll??(previousLayout?(root.querySelector('.pg-standings-scroll')?.scrollTop||0):0);
  const previousSearch=previousLayout?root.querySelector('.pg-board-search'):null;
- const searchValue=previousSearch?.value||'';
+ const searchValue=restore?.query??previousSearch?.value??'';
  const searchFocused=!!previousSearch&&document.activeElement===previousSearch;
  const selection=searchFocused?[previousSearch.selectionStart,previousSearch.selectionEnd]:null;
  boardOpen=true;
  if(!unsubscribe)listen();
- const box=open(outletView?'👑 OUTLET ARENA':'🏆 LEADERBOARD','',board);boardOpen=true;root.classList.add('arena-board-mode','arena-leaderboard-layout');
+ const state=restore||{period,outletView,showAllPlayers,query:searchValue,scroll:previousScroll};
+ const returnToBoard=()=>board(false,root.classList.contains('arena-player-details-mode')?state:null);
+ const box=open(outletView?'👑 OUTLET ARENA':'🏆 LEADERBOARD','',returnToBoard);boardOpen=true;root.classList.add('arena-board-mode','arena-leaderboard-layout');
  root.querySelector('.panel>p')?.remove();
  if(window.BTRewards){const season=window.BTRewards.season(day());if(season){const chip=document.createElement('div');chip.className='pg-season-chip';const crown=document.createElement('span');crown.className='pg-crown-icon';crown.textContent='👑';const label=document.createTextNode('');chip.append(crown,label);box.append(chip);
  const tick=()=>{if(!chip.isConnected)return;const current=window.BTRewards.season(day());if(current.start!==season.start){board(true);return;}
@@ -630,7 +634,10 @@ function board(keepScroll=false){
   const points=document.createElement('small');points.textContent=winner.score+' PTS';
   copy.append(label,who,points);podium.append(tile,copy);box.append(podium);
  }else if(winners.length){const group=document.createElement('div');podium=group;group.className='pg-podium';for(const [i,r] of winners.entries()){
-  const cell=document.createElement('div');cell.className='pg-podium-item arena-rank-'+(i+1)+' arena-player-podium';attachPlayerDetails(cell,r);if(i===0){const first=document.createElement('span');first.className='arena-first-rank';first.textContent='1';first.setAttribute('aria-hidden','true');cell.append(first);}const badge=document.createElement('div');badge.textContent=({1:'🥇',2:'🥈',3:'🥉'})[i+1]||'';badge.style.fontSize='23px';cell.append(badge);
+  const cell=document.createElement('div');cell.className='pg-podium-item arena-rank-'+(i+1)+' arena-player-podium';attachPlayerDetails(cell,r);
+  cell.setAttribute('aria-label',(i+1)+'. View '+r.name+' player details');
+  if(i===0){const shine=document.createElement('span');shine.className='arena-podium-shine';shine.setAttribute('aria-hidden','true');cell.append(shine);}
+  const medal=document.createElement('span');medal.className='arena-podium-medal';medal.setAttribute('aria-hidden','true');medal.textContent=String(i+1);cell.append(medal);
   {const picture=document.createElement('img');picture.src=(typeof r.avatar==='string'&&r.avatar.startsWith('data:image/png')?r.avatar:'./images/default-avatar.png');picture.alt='';picture.onerror=()=>picture.src='./images/default-avatar.png';cell.append(picture);}
   const who=document.createElement('strong');who.textContent=r.name;const points=document.createElement('small');points.textContent=r.score+' PTS';cell.append(who,points);group.append(cell);
  }box.append(group);}
@@ -665,11 +672,12 @@ function board(keepScroll=false){
  if(query&&records.length&&!shown.length){const empty=document.createElement('div');empty.className='pg-empty';empty.textContent='No matching '+(outletView?'outlets':'players')+'.';standings.append(empty);}
  else if(!query&&records.length>0&&!remaining.length){const empty=document.createElement('div');empty.className='pg-empty';empty.textContent='More players will appear here as they earn points.';standings.append(empty);}
  };
- search.addEventListener('input',()=>{renderStandings();standings.scrollTop=0;});
+ search.addEventListener('input',()=>{state.query=search.value;state.scroll=0;renderStandings();standings.scrollTop=0;});
+ standings.addEventListener('scroll',()=>{state.scroll=standings.scrollTop;},{passive:true});
  renderStandings();
  const footer=document.createElement('div');footer.className='pg-board-footer';
  const profileButton=btn('MY PROFILE',()=>show('profile'),true);profileButton.classList.add('arena-profile-link');footer.append(profileButton,btn('CLOSE',close,true));box.append(footer);
- if(keepScroll)standings.scrollTop=previousScroll;
+ if(keepScroll||restore)standings.scrollTop=previousScroll;
  if(searchFocused){search.focus({preventScroll:true});if(selection?.every(Number.isInteger))search.setSelectionRange(...selection);}
 }
 function attachPlayerDetails(node,r){
@@ -729,23 +737,27 @@ function outletDetails(name){
  }
  const actions=document.createElement('div');actions.className='arena-detail-actions';const back=btn('Back to leaderboard',()=>window.ArenaNav?.back(),true);back.classList.add('arena-detail-back');actions.append(back);panel.append(ribbon,title,stats);box.append(panel,actions);
 }
-let streakEvents=[],confirmedRun=null,streakUnavailable=false,refreshCachedRun=null,refreshRewards=null;
+// Launch of the three streak medals in 4.7.28, in the game's Colombo time zone.
+const STREAK_LAUNCH=window.BTRewards.streakLaunch;
+let streakEvents=[],streakFromCache=true,confirmedRun=null,refreshCachedRun=null,refreshRewards=null;
 function rewardProfile(p){
- if(!confirmedRun||confirmedRun.uid!==p.uid||confirmedRun.reset!==(p.scoreResetAt?.toMillis?.()||0))return p;
- return {...p,bestCorrectRun:confirmedRun.best};
+ const reset=p.scoreResetAt?.toMillis?.()||0;
+ const observed=confirmedRun?.uid===p.uid&&confirmedRun.reset===reset?confirmedRun.best:0;
+ const local=streakFromCache?window.BTRewards.deviceRun(localStorage,p.uid,reset).best||0:0;
+ return {...p,bestCorrectRun:Math.max(local,observed)};
 }
 function updateCorrectRun(){
  if(!profile||!window.BTRewards)return;
  const reset=profile.scoreResetAt?.toMillis?.()||0;
- const events=streakEvents.filter(e=>e.at>reset);
- if(events.length!==Number(profile.totalAnswers||0))return;
- confirmedRun={uid:profile.uid,reset,best:window.BTRewards.bestCorrectRun(events)};
+ const start=Math.max(STREAK_LAUNCH,reset+1);
+ const best=window.BTRewards.scopedCorrectRun(streakEvents,profile.dailyActivity||{},start,day(new Date(start)),reset,streakFromCache);
+ confirmedRun={uid:profile.uid,reset,best};
  celebrateAchievements(profile);refreshRewards?.();
 }
 let inbox=null,rankGap=true,feedStops=[],feedNode=null,rankMoment=0;
 function stopInbox(){
  for(const stop of feedStops)stop();
- streakEvents=[];confirmedRun=null;streakUnavailable=false;refreshCachedRun=null;refreshRewards=null;feedStops=[];feedNode=null;inbox=null;rankGap=true;rankMoment++;
+ streakEvents=[];confirmedRun=null;streakFromCache=true;refreshCachedRun=null;refreshRewards=null;feedStops=[];feedNode=null;inbox=null;rankGap=true;rankMoment++;
  document.querySelector('.arena-rank-moment')?.remove();
 }
 function startInbox(uid){
@@ -760,16 +772,19 @@ function startInbox(uid){
    paintInbox();
   },error=>console.info('Notification feed unavailable:',error.code)));
  }
- const receipts=F.query(F.collection(db,'scoreEvents'),F.where('uid','==',uid));
+ const firstDay=day(new Date(Math.max(STREAK_LAUNCH,profile.scoreResetAt?.toMillis?.()||0)));
+ const receipts=F.query(F.collection(db,'scoreEvents'),F.where('uid','==',uid),F.where(F.documentId(),'>=',uid+'_q_'+firstDay+'_'));
  function readReceipts(snapshot){
   if(owner!==inbox||snapshot.metadata?.hasPendingWrites)return;
+  streakFromCache=!!snapshot.metadata?.fromCache;
   streakEvents=snapshot.docs.map(doc=>{
-   const data=doc.data();return {id:doc.id,at:data.earnedAt?.toMillis?.()||0,points:data.points};
+   const data=doc.data();return {id:doc.id,at:data.earnedAt?.toMillis?.()||0,day:data.activityDay||data.dayKey,points:data.points};
   });
   updateCorrectRun();
  }
  feedStops.push(F.onSnapshot(receipts,readReceipts,error=>{
-  streakUnavailable=true;refreshRewards?.();console.info('Answer history unavailable:',error.code);
+  if(owner!==inbox)return;
+  console.info('Using cached streak progress:',error.code);
   refreshCachedRun=()=>F.getDocsFromCache(receipts).then(readReceipts).catch(()=>{});
   refreshCachedRun();
  }));
@@ -943,7 +958,7 @@ async function profilePanel(){
        const requirement=document.createElement('small');
        const suffix=['master-scorer','rising-star','legend','first-slice'].includes(item.id)?' pts':['sharp-mind','super-student','centurion','scholar','precision'].includes(item.id)?' correct':['weekly-50','weekly-elite'].includes(item.id)?' weekly pts':['outlet-drive','outlet-elite'].includes(item.id)?' answers':'';
        requirement.textContent=Math.max(0,Number(item.current)||0).toLocaleString()+' / '+item.target.toLocaleString()+suffix;
-       if(item.id.startsWith('correct-streak-')&&profile.totalAnswers>0&&progressProfile.bestCorrectRun===undefined)requirement.textContent=streakUnavailable?'Answer history unavailable':'Waiting for answer history…';
+       if(item.id.startsWith('correct-streak-'))requirement.textContent=Math.min(item.current,item.target)+' / '+item.target+' answers';
        const track=document.createElement('div');track.className='arena-reward-track';
        const progress=document.createElement('span');progress.style.width=item.percent+'%';track.append(progress);
        tile.append(icon,name,requirement,track);grid.append(tile);
