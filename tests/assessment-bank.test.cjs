@@ -58,8 +58,8 @@ assert.ok(!html.includes('id="assessment-library"')&&!html.includes('BTAssessmen
 assert.ok(html.includes('id="assessment-practice"')&&html.includes('id="assessment-practice-root"'));
 assert.ok(html.includes('window.BTAssessmentPractice?.open()'),'Bilingual practice accessible in Questions');
 assert.ok(html.includes('css/assessment-practice.css?v=4.7.10'));
-assert.ok(html.includes('js/assessment-practice.js?v=4.7.30'));
-for(const file of ['js/assessment-practice.js?v=4.7.30','css/assessment-practice.css?v=4.7.10',
+assert.ok(html.includes('js/assessment-practice.js?v=4.7.32'));
+for(const file of ['js/assessment-practice.js?v=4.7.32','css/assessment-practice.css?v=4.7.10',
  ...[1,2,3,4].map(n=>'assessments/si-part-'+n+'.json'),'assessments/proposed-answers.json']){
  assert(sw.includes(file),'Offline pre-cache includes '+file);
 }
@@ -101,7 +101,7 @@ vm.runInNewContext(practice,sandbox,{filename:'assessment-practice.js'});
   assert.equal(masks[index],q?.ans??-2,'Assessment mask at row '+(index+1));
  }
  const version=json('version.json').version;
- assert.equal(version,'4.7.31-arena');
+ assert.equal(version,'4.7.32-arena');
  assert(app.includes("const APP_VERSION='"+version+"'"));
  console.log('PASS: 97 source entries, 9 within-source duplicates and 2 existing-paper overlaps -> 86 bilingual practice cards; 86 provisional answer keys; 214 original ranked questions unchanged.');
 })().catch(error=>{console.error(error);process.exitCode=1;});

@@ -2,7 +2,7 @@
 (async()=>{
 'use strict';
 const config=window.BT_FIREBASE_CONFIG,VERSION='13.2.0';
-const APP_VERSION='4.7.31-arena';let latestUpdate=null;
+const APP_VERSION='4.7.32-arena';let latestUpdate=null;
 const OUTLETS=['Akuressa','Aluthgama','Ambalangoda','Embilipitiya','Galle','Karapitiya','Matara','Matara 02','Megalle','Monaragala','Tangalle','Unawatuna','Welipenna A','Welipenna B','Other'];
 const RESERVED=new Set(['indika','udaya']);
 const rankEligible=p=>p&&p.outlet!=='Other'&&!RESERVED.has(String(p.username||p.name||'').toLowerCase())&&!p.isAdmin;
@@ -36,7 +36,7 @@ function award(points,correct,practice=false,timeout=false){
  const old=document.querySelector('.pg-earned-toast');if(old)old.remove();
  const pill=document.createElement('div');pill.className='pg-earned-toast';pill.setAttribute('aria-live','polite');
  const mascot=document.createElement('img');mascot.alt='';mascot.src=timeout?'./images/mascot/pizza-timeout.png':correct?'./images/mascot/pizza-correct.png':'./images/mascot/pizza-wrong.png';
- const count=document.createElement('strong');count.textContent=practice?'PRACTICE · NO RANK POINTS':(points>0?'+':'')+points+' PTS';
+ const count=document.createElement('strong');count.textContent=(points>0?'+':'')+points+' PTS';
  pill.append(mascot,count);document.body.append(pill);setTimeout(()=>pill.remove(),4000);
 }
 function statTotals(){
@@ -133,14 +133,27 @@ function btn(label,handler,alt=false){const b=document.createElement('button');b
  else if(/leaderboard|sync|my profile|player card|profile|back to users/.test(low))b.className='pg-btn-green';
  else if(alt)b.className='alt';
  b.onclick=handler;return b;}
-function label(parent,text,input){const l=document.createElement('label');l.textContent=text;parent.append(l,input);return input;}
-function field(parent,text,type='text'){const input=document.createElement('input');input.type=type;input.required=true;return label(parent,text,input);}
+function label(parent,text,input){const l=document.createElement('label');l.textContent=text;if(input.id)l.htmlFor=input.id;parent.append(l,input);return input;}
+let nextFieldId=0;
+function field(parent,text,type='text'){
+ const input=document.createElement('input');input.type=type;input.required=true;input.id='arena-field-'+(++nextFieldId);
+ label(parent,text,input);
+ if(type==='password'){
+  const wrap=document.createElement('div');wrap.className='arena-pass-wrap';input.before(wrap);wrap.append(input);
+  const eye=document.createElement('button');eye.type='button';eye.className='arena-pass-eye';
+  eye.setAttribute('aria-label','Show '+text.split(' (')[0].toLowerCase());eye.setAttribute('aria-pressed','false');
+  eye.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="m3 3 18 18"/></svg>';
+  eye.onclick=()=>{const visible=input.type==='password';input.type=visible?'text':'password';eye.setAttribute('aria-pressed',String(visible));};
+  wrap.append(eye);
+ }
+ return input;
+}
 function sel(parent,text){const s=document.createElement('select');OUTLETS.forEach(n=>{const o=document.createElement('option');o.textContent=n;o.value=n;s.append(o)});return label(parent,text,s);}
 function errorMessage(e){
  const code=String(e?.code||'').toLowerCase(),message=String(e?.message||e||'');
  if(/auth\/wrong-password|auth\/invalid-credential|auth\/invalid-email|auth\/user-not-found/.test(code))return 'Username or password is incorrect.';
  if(/auth\/email-already-in-use/.test(code))return 'This username is already registered.';
- if(/auth\/weak-password/.test(code))return 'Please choose a stronger password.';
+ if(/auth\/weak-password/.test(code))return 'The password does not meet this Firebase project’s password requirements.';
  if(/auth\/too-many-requests/.test(code))return 'Too many attempts. Please try again later.';
  if(/OFFLINE_SIGNIN_REQUIRED/.test(message))return 'Turn on mobile data or connect to Wi-Fi to sign in. If you stayed signed in on this device, you can reopen the app offline.';
  if(/auth\/network-request-failed|unavailable|network/i.test(code+' '+message))return 'No connection. Check your internet and try again.';
@@ -150,7 +163,7 @@ function errorMessage(e){
  if(/Username already taken/i.test(message))return 'That username is taken. Please choose another.';
  if(/Image too large/i.test(message))return 'This picture is too large. Try a smaller PNG.';
  if(/Username registry mismatch/i.test(message))return 'Your username information needs refreshing. Reopen the app and try again.';
- if(/Please enter both passwords/i.test(message))return 'Enter your current password and a new password with at least 8 characters.';
+ if(/Please enter both passwords/i.test(message))return 'Enter your current password and a new password with at least 6 characters.';
  if(/Please choose a PNG image/i.test(message))return 'Please choose a PNG image.';
  if(/invalid-argument/i.test(message))return 'Some information is invalid. Please try again.';
  return 'Something went wrong. Please try again or ask an administrator for help.';
@@ -162,17 +175,15 @@ function gate(mode='login',message){
  if(mode==='setup')return;
  const form=document.createElement('form');const name=field(form,'Username');name.maxLength=24;name.autocomplete='username';
  if(mode==='login')name.value=savedUsername();
- const password=field(form,'Password (8 or more characters)','password');password.minLength=mode==='register'?8:1;
+ const password=field(form,mode==='register'?'Password (6 or more characters)':'Password','password');password.minLength=mode==='register'?6:1;
  password.autocomplete=mode==='register'?'new-password':'current-password';
  const outlet=mode==='register'?sel(form,'Select outlet'):null;
  const err=document.createElement('p');err.className='err';const submit=document.createElement('button');submit.type='submit';submit.textContent=mode==='register'?'REGISTER':'SIGN IN';form.append(err);box.append(form);
  const switchMode=btn(mode==='register'?'Already registered? Sign in':'Create account',()=>gate(mode==='register'?'login':'register'),true);
  switchMode.type='button';
- if(mode==='login'){
-  const actions=document.createElement('div');actions.className='arena-signin-actions';actions.append(switchMode,submit);form.append(actions);
- }else{form.append(submit);box.append(switchMode);}
+ const actions=document.createElement('div');actions.className='arena-signin-actions';actions.append(switchMode,submit);form.append(actions);
  form.onsubmit=async e=>{e.preventDefault();err.textContent='';submit.disabled=true;try{if(mode==='register')await register(name.value,password.value,outlet.value);else await login(name.value,password.value);}catch(ex){err.textContent=errorMessage(ex)}finally{submit.disabled=false}};
- const info=document.createElement('p');info.textContent='Keep your password safe. Password recovery is not available yet.';box.append(info);
+ const info=document.createElement('p');info.className='arena-auth-help';info.textContent='Keep your password safe. Password recovery is not available yet.';box.append(info);
 }
 async function register(name,password,outlet){
  const created=await provisionAccount(name,password,outlet,auth,db);await session(created);
@@ -185,7 +196,7 @@ function writeMembership(tx,targetDb,uid,kind,name){
  tx.set(F.doc(targetDb,'membershipEvents',kind+'_'+uid),{uid,kind,name,at:F.serverTimestamp()});
 }
 async function provisionAccount(name,password,outlet,targetAuth,targetDb){
- if(!valid(name)||password.length<8||!OUTLETS.includes(outlet))throw Error('Username must have 3–24 letters, numbers, dots, dashes or underscores; password 8+ characters.');
+ if(!valid(name)||password.length<6||!OUTLETS.includes(outlet))throw Error('Username must have 3–24 letters, numbers, dots, dashes or underscores; password 6+ characters.');
  const authEmail='bt-'+rand()+'@users.bt-exam.example.com';
  const created=await A.createUserWithEmailAndPassword(targetAuth,authEmail,password);
  try{
@@ -235,27 +246,16 @@ function seenQuestion(uid,answerDay,key){
 function markQuestion(uid,answerDay,key){
  try{const id=seenKey(uid,answerDay),values=new Set(JSON.parse(localStorage.getItem(id)||'[]'));values.add(key);localStorage.setItem(id,JSON.stringify([...values]));}catch(_){}
 }
-function modeBadge(repeated=false){
- let label=document.getElementById('bt-exam-mode');
- if(!label){label=document.createElement('span');label.id='bt-exam-mode';label.className='pg-mode-label';document.getElementById('quiz-paper-label')?.after(label);}
- if(label)label.textContent=repeated?'📚 REPEAT · NO RANK POINTS':'🏅 FIRST ANSWER EACH DAY EARNS POINTS';
-}
-function onQuestion(a){
- if(!user||!active)return;
- const index=Number(a.originalQuestionIndex);if(!Number.isInteger(index)||index<0)return;
- const uid=user.uid,date=day(),key=questionKey(a.paperId,index),id=dailyEventId(uid,date,a.paperId,index);
- modeBadge(seenQuestion(uid,date,key)||getQueue().some(e=>e.uid===uid&&dailyEventId(uid,eventDay(e),e.paper,e.index)===id));
-}
 function onStart(paper){
  if(!user)return;
  active={id:rand(),paper,dayKey:day(),startedAt:Date.now(),ranked:true};
- localStorage.setItem(akey(),JSON.stringify(active));modeBadge();
+ localStorage.setItem(akey(),JSON.stringify(active));
 }
 function onResume(paper,saved){
  if(!user)return;
  try{active=saved||JSON.parse(localStorage.getItem(akey())||'null')}catch(_){active=null}
  if(!active||active.paper!==paper)onStart(paper);
- else{active.ranked=true;localStorage.setItem(akey(),JSON.stringify(active));modeBadge();}
+ else{active.ranked=true;localStorage.setItem(akey(),JSON.stringify(active));}
 }
 function onFinish(){clearTimeout(cloudTimer);cloudTimer=null;pendingCloudSnapshot=null;if(user){localStorage.removeItem(akey());F.deleteDoc(F.doc(db,'savedSessions',user.uid)).catch(()=>{});}active=null;}
 async function onAnswer(a){
@@ -267,12 +267,12 @@ async function onAnswer(a){
  const uid=user.uid,earnedAt=Date.now(),earnedDate=new Date(earnedAt),answerDay=day(earnedDate),key=questionKey(paper,index);
  const id=dailyEventId(uid,answerDay,paper,index),q=getQueue();
  if(seenQuestion(uid,answerDay,key)||q.some(x=>x.uid===uid&&dailyEventId(uid,eventDay(x),x.paper,x.index)===id)){
-  modeBadge(true);award(0,Boolean(a.correct),true,selected===-1);return;
+  award(0,Boolean(a.correct),true,selected===-1);return;
  }
  const correct=selected===question.ans;
  const remaining=correct?Math.max(0,Math.min(60,Math.floor(Number(a.remainingSeconds)||0))):0;
  const entry={id,uid,paper,index,selected,remaining,points:correct?10+remaining:0,attemptId:assessment?a.attemptId:active.id,dayKey:answerDay,weekKey:week(earnedDate),monthKey:answerDay.slice(0,7),activityDay:answerDay,outlet:profile.outlet,earnedAt};
- q.push(entry);saveQueue(q);markQuestion(uid,answerDay,key);modeBadge();
+ q.push(entry);saveQueue(q);markQuestion(uid,answerDay,key);
  award(entry.points,entry.points>0,false,selected===-1);sync();
 }
 // Old clients stored attempt-scoped events. Preserve their queued answers and
@@ -313,7 +313,7 @@ function present(paper,index){
  mergeShown(uid,date,[key]);
  F.setDoc(F.doc(db,'users',uid,'questionDays',date),{seen:F.arrayUnion(key)},{merge:true}).catch(err=>console.info('Question order saved on this device.',err.code));
 }
-window.BTExamBridge={alreadyShown,present,practiceScope:()=>user?user.uid+'/'+day():'guest',storageKey,getPapers:()=>window.BT_EXAM_PAPERS,getAttempt:()=>active,onPaperStart:o=>onStart(o.paperId),onPaperResume:o=>onResume(o.paperId,o.attempt),onQuestion,onAnswer,onPaperComplete:onFinish,onProgress:state=>saveCloudSession(state),onScreenChange:()=>promptUpdate()};
+window.BTExamBridge={alreadyShown,present,practiceScope:()=>user?user.uid+'/'+day():'guest',storageKey,getPapers:()=>window.BT_EXAM_PAPERS,getAttempt:()=>active,onPaperStart:o=>onStart(o.paperId),onPaperResume:o=>onResume(o.paperId,o.attempt),onAnswer,onPaperComplete:onFinish,onProgress:state=>saveCloudSession(state),onScreenChange:()=>promptUpdate()};
 let cloudTimer=null, pendingCloudSnapshot=null;
 function saveCloudSession(snapshot){
  if(!user||!navigator.onLine)return;
@@ -774,13 +774,13 @@ function updateCorrectRun(){
 let inbox=null,rankGap=true,feedStops=[],feedNode=null,rankMoment=0;
 function stopInbox(){
  for(const stop of feedStops)stop();
- streakEvents=[];confirmedRun=null;streakFromCache=true;refreshCachedRun=null;refreshRewards=null;feedStops=[];feedNode=null;inbox=null;rankGap=true;rankMoment++;
+ streakEvents=[];confirmedRun=null;streakFromCache=true;refreshCachedRun=null;refreshRewards=null;feedStops=[];feedNode=null;inbox=null;rankGap=true;rankMoment++;paintInbox();
  document.querySelector('.arena-rank-moment')?.remove();
 }
 function startInbox(uid){
  if(inbox?.uid===uid)return;
  stopInbox();inbox=window.ArenaInbox.open(uid,localStorage);
- inbox.version(APP_VERSION,latestUpdate);
+ inbox.version(APP_VERSION,latestUpdate);paintInbox();
  const owner=inbox;
  function subscribe(query,read){
   feedStops.push(F.onSnapshot(query,snapshot=>{
@@ -815,6 +815,10 @@ function startInbox(uid){
  });
 }
 function paintInbox(){
+ if(feedNode?.isConnected&&!document.hidden)inbox?.markRead?.();
+ const unread=!!inbox?.items().some(item=>item.unread);
+ const bell=document.getElementById('arena-inbox-bell');
+ if(bell){bell.classList.toggle('has-unread',unread);bell.setAttribute('aria-label',unread?'Notifications, unread updates':'Notifications');}
  if(!feedNode?.isConnected||!inbox)return;
  feedNode.replaceChildren();
  for(const item of inbox.items()){
@@ -1071,7 +1075,7 @@ async function accountSettings(){
  passwordToggle.className='arena-password-toggle';passwordToggle.type='button';passwordToggle.setAttribute('aria-expanded','false');box.append(passwordToggle);
  const passwordFields=document.createElement('div');passwordFields.className='arena-password-fields';passwordFields.hidden=true;
  const oldpass=field(passwordFields,'Current password','password');oldpass.autocomplete='current-password';oldpass.required=false;
- const newpass=field(passwordFields,'New password (8 or more characters)','password');newpass.autocomplete='new-password';newpass.required=false;
+ const newpass=field(passwordFields,'New password (6 or more characters)','password');newpass.autocomplete='new-password';newpass.required=false;
  const securityHelp=document.createElement('p');securityHelp.className='arena-password-help';securityHelp.textContent='Enter both passwords, then tap the main Save button below.';
  passwordFields.append(securityHelp);box.append(passwordFields);
  const controls=document.createElement('div');controls.className='arena-dialog-footer arena-account-footer';
@@ -1156,7 +1160,7 @@ async function adminCreateUser(){
  if(!admins||!user)return;
  const box=open('CREATE USER','Create a regular player without signing out of your administrator account.',adminCreateUser);
  const form=document.createElement('form'),name=field(form,'Username'),password=field(form,'Temporary password','password'),outlet=sel(form,'Outlet');
- name.maxLength=24;name.autocomplete='off';password.minLength=8;password.autocomplete='new-password';
+ name.maxLength=24;name.autocomplete='off';password.minLength=6;password.autocomplete='new-password';
  const message=document.createElement('p');message.setAttribute('role','status');
  const submit=document.createElement('button');submit.type='submit';submit.className='pg-btn-green';submit.textContent='Create Users';
  const actions=document.createElement('div');actions.className='arena-create-actions';
@@ -1164,7 +1168,7 @@ async function adminCreateUser(){
  form.onsubmit=async e=>{
   e.preventDefault();if(!admins||!user||submit.disabled)return;
   const n=name.value.trim(),p=password.value,o=outlet.value,adminUid=user.uid;
-  if(!valid(n)||RESERVED.has(norm(n))||p.length<8||!OUTLETS.includes(o)){message.textContent='Choose a valid, non-reserved username, outlet and password of at least 8 characters.';return;}
+  if(!valid(n)||RESERVED.has(norm(n))||p.length<6||!OUTLETS.includes(o)){message.textContent='Choose a valid, non-reserved username, outlet and password of at least 6 characters.';return;}
   submit.disabled=true;let isolated;
   try{
    const role=await F.getDocFromServer(F.doc(db,'admins',adminUid));
@@ -1210,7 +1214,7 @@ async function manageUsers(){
  };
  try{
   const snap=await F.getDocs(F.collection(db,'users'));
-  const records=snap.docs.map(doc=>({...doc.data(),uid:doc.id}));
+  const records=snap.docs.map(doc=>({...doc.data(),uid:doc.id})).sort((a,b)=>String(a.username||'').localeCompare(String(b.username||''),'en',{sensitivity:'base',numeric:true}));
   const roleDocs=await Promise.all(records.map(p=>F.getDoc(F.doc(db,'admins',p.uid)).catch(()=>null)));
   const recordsWithRoles=records.map((p,i)=>({...p,isAdmin:roleDocs[i]?.exists()===true}));
   if(!box.isConnected)return;
@@ -1511,6 +1515,7 @@ window.addEventListener('online',async()=>{
  }
  sync();checkForUpdates();
 });
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)paintInbox();});
 window.addEventListener('storage',event=>{if(inbox&&event.key==='bt-arena-inbox-v1:'+inbox.uid)paintInbox();});
 window.addEventListener('offline',()=>{rankGap=true;refreshVisiblePlayerCard();});
 setInterval(sync,60000);setInterval(checkForUpdates,1800000);setTimeout(checkForUpdates,20000);

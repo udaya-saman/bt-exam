@@ -10,7 +10,7 @@
      throw Error('Please choose a PNG picture smaller than 24 KB.');
    }
    if(changePassword){
-     if(!currentPassword||!newPassword||newPassword.length<8)throw Error('Enter your current password and a new password with at least 8 characters.');
+     if(!currentPassword||!newPassword||newPassword.length<6)throw Error('Enter your current password and a new password with at least 6 characters.');
      if(newPassword===currentPassword)throw Error('Choose a new password different from your current password.');
    }
  }

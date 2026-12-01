@@ -16,8 +16,8 @@ assert.match(src,/place\.textContent=String\(outletView\?r.rank:places\.get\(r\)
 assert.match(css,/\.pg-standings-scroll\{[^}]*overflow-y:auto/);
 assert.match(css,/\.pg-board-footer\{[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
 assert.match(css,/\.panel\{[^}]*overflow:hidden!important/);
-assert.ok(html.includes('arena-polish-v43.css?v=4.7.30'));
-assert.ok(sw.includes('arena-polish-v43.css?v=4.7.30'));
+assert.ok(html.includes('arena-polish-v43.css?v=4.7.32'));
+assert.ok(sw.includes('arena-polish-v43.css?v=4.7.32'));
 assert.doesNotMatch(src,/The crown is waiting!/,'The empty crown waiting panel is removed');
 assert.ok(app.includes('if(boardOpen&&!root.hidden)board(true);'));
 function el(tag='div'){
@@ -179,7 +179,7 @@ console.log('Podium name wrapping, quicker animation, Pizza Hut red, admin-only 
  assert.equal(list.children.length,5);
  for(const row of list.children)assert.equal(row.children[0].children.length,1,'Each account shows only its username and outlet');
  assert.deepEqual(Array.from(list.children[0].lastChild.children,b=>b.textContent),['Change outlet','Reset scores','PROTECTED']);
- assert.deepEqual(Array.from(list.children,r=>!!r.lastChild.lastChild.disabled),[true,true,false,true,false]);
+ assert.deepEqual(Array.from(list.children,r=>!!r.lastChild.lastChild.disabled),[true,true,false,false,true]);
  search.value='  MATARA ';search.input();
  assert.equal(list.children.length,2);assert.equal(list.children[0].lastChild.lastChild.textContent,'PROTECTED');
  assert.equal(list.children[1].lastChild.lastChild.textContent,'DELETE');list.children[1].lastChild.lastChild.click();

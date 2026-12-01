@@ -280,7 +280,7 @@ button { outline: none; border: none; font-family: inherit; }
 <link rel="stylesheet" href="./css/pizza-arena-v40.css?v=4.0.1">
 <link rel="stylesheet" href="./css/player-card-v42.css?v=4.2.0">
 <link rel="stylesheet" href="./study/lesson-player.css?v=4.7.31">
-<link rel="stylesheet" href="./css/arena-polish-v43.css?v=4.7.30">
+<link rel="stylesheet" href="./css/arena-polish-v43.css?v=4.7.32">
 <link rel="stylesheet" href="./css/assessment-practice.css?v=4.7.10">
 <link rel="stylesheet" href="./css/questions-v477.css?v=4.7.30">
 <link rel="stylesheet" href="./css/press-feedback-v477.css?v=4.7.16">
@@ -312,7 +312,7 @@ button { outline: none; border: none; font-family: inherit; }
           <span class="arena-brand-name"><strong>PIZZA <em>ARENA</em></strong><small>BT TRAINING</small></span>
         </div>
         <div class="arena-header-actions">
-          <button type="button" class="arena-header-icon" aria-label="Notifications" title="Notifications" onclick="window.BTExamUI?.openNotifications?.()"><img class="arena-header-symbol" src="./images/arena/header-bell.png" width="24" height="24" alt="" aria-hidden="true"></button>
+          <button type="button" class="arena-header-icon" id="arena-inbox-bell" aria-label="Notifications" title="Notifications" onclick="window.BTExamUI?.openNotifications?.()"><img class="arena-header-symbol" src="./images/arena/header-bell.png" width="24" height="24" alt="" aria-hidden="true"></button>
           <button type="button" class="arena-header-icon" aria-label="My Player Card" title="My Player Card" onclick="window.BTExamUI?.openProfile?.()"><img class="arena-header-symbol" src="./images/arena/header-user.png" width="24" height="24" alt="" aria-hidden="true"></button>
         </div>
       </div>
@@ -1486,10 +1486,10 @@ function goHome() {
   if (quizActive) {
     showModal({
       icon: '🏠',
-      title: 'Return to Home?',
-      msg: 'Your progress is saved. You can resume this paper later.',
-      confirmText: 'Return home',
-      cancelText: 'Continue',
+      title: 'Home Page එකට යන්නද?',
+      msg: 'ඔබේ progress එක auto-save වේ. පසුව resume කළ හැක.',
+      confirmText: '✔ Home Page එකට යන්න',
+      cancelText: 'නෑ, Continue කරන්න',
       onConfirm: () => {
         clearTimer();
         showScreen('home');
@@ -1538,7 +1538,6 @@ function renderQuestion() {
   document.getElementById('next-btn').textContent='Next question →';
   
   const q = questions[qIndex];
-  window.BTExamBridge?.onQuestion?.({paperId:currentPaper,originalQuestionIndex:Number.isInteger(q.btOriginalQuestionIndex)?q.btOriginalQuestionIndex:PAPERS[currentPaper].qs.findIndex(item=>item.q===q.q&&JSON.stringify(item.opts)===JSON.stringify(q.opts))});
   const total = questions.length;
   const pct = Math.round((qIndex / total) * 100);
 
@@ -1763,10 +1762,10 @@ function updateScorePill() {
 function confirmReset() {
   showModal({
     icon: '🔄',
-    title: 'Reset this paper?',
-    msg: 'Restart this paper and clear your current progress?',
-    confirmText: 'Reset paper',
-    cancelText: 'Continue',
+    title: 'Paper එක Reset කරන්නද?',
+    msg: 'Current progress සියල්ල අහිමි වේ. Paper එක restart කරන්නද?',
+    confirmText: '✔ ඔව්, Reset කරන්න',
+    cancelText: 'නෑ, Continue කරන්න',
     onConfirm: () => { clearTimer(); startPaper(currentPaper); }
   });
 }
@@ -1888,15 +1887,15 @@ function confirmModal() {
 </script>
 <!-- BT-SPARK-INTEGRATION-v3 -->
 <script src="./js/bt-rewards.js?v=4.7.29"></script>
-<script src="./js/arena-inbox.js?v=4.7.26"></script>
+<script src="./js/arena-inbox.js?v=4.7.32"></script>
 <script src="./js/arena-navigation-ranks.js?v=4.7.17"></script>
 <script src="./firebase-config.js"></script>
-<script defer src="./js/account-profile-save.js?v=4.7.16"></script>
+<script defer src="./js/account-profile-save.js?v=4.7.32"></script>
 <script type="module" src="./js/bt-spark.js" onerror="showStartupRetry()"></script>
 <script defer src="./js/pizza-reference.js?v=4.7.18"></script>
 <script defer src="./study/lesson-art.js?v=4.7.17"></script>
 <script defer src="./study/lesson-player.js?v=4.7.31"></script>
-<script defer src="./js/assessment-practice.js?v=4.7.30"></script>
+<script defer src="./js/assessment-practice.js?v=4.7.32"></script>
 <script defer src="./js/press-feedback-v477.js?v=4.7.7"></script>
 </body>
 </html>

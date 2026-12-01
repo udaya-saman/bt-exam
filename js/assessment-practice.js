@@ -281,11 +281,11 @@
   function home(){
     if(!active())return;
     if(!started||complete){global.showScreen('home');return;}
-    global.showModal({icon:'🏠',title:'Return to Home?',msg:'You can return to the remaining questions later today.',confirmText:'Home',cancelText:'Continue',onConfirm:()=>global.showScreen('home')});
+    global.showModal({icon:'🏠',title:'Home Page එකට යන්නද?',msg:'අද ඉතිරි ප්‍රශ්නවලට පසුව නැවත පිළිතුරු දිය හැක.',confirmText:'✔ Home Page එකට යන්න',cancelText:'නෑ, Continue කරන්න',onConfirm:()=>global.showScreen('home')});
   }
   function reset(){
     if(!active()||!loaded)return;
-    global.showModal({icon:'🔄',title:'Reset Assessment Practice?',msg:'Start a new shuffle of today’s remaining questions?',confirmText:'Reset',cancelText:'Continue',onConfirm:()=>{if(active())begin();}});
+    global.showModal({icon:'🔄',title:'Assessment Practice එක Reset කරන්නද?',msg:'අද ඉතිරි ප්‍රශ්න අලුත් අනුපිළිවෙළකට නැවත ආරම්භ කරන්නද?',confirmText:'✔ ඔව්, Reset කරන්න',cancelText:'නෑ, Continue කරන්න',onConfirm:()=>{if(active())begin();}});
   }
   function onScreenChange(id){
     if(id!=='assessment-practice'){

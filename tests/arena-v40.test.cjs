@@ -68,12 +68,12 @@ assert.ok(questionsCss.includes('@media(max-width:350px)')&&questionsCss.include
 assert.ok(!library.includes('.svg')&&!questionsCss.includes('.svg')&&!library.includes('<svg')&&!questionsCss.includes('<svg'),'No SVG graphics added');
 
 assert.ok(app.includes("people>=2")&&!app.includes("people>=3"));
-assert.ok(app.includes("practice?'PRACTICE · NO RANK POINTS'"));
+assert.ok(!app.includes('NO RANK POINTS'));
 assert.ok(app.includes('setTimeout(()=>pill.remove(),4000)'));
 assert.ok(app.includes('10+remaining')&&rules.includes('10 + e.remaining'));
 assert.ok(app.includes("status.append(symbol,statusCopy,statusMascot)")&&app.includes('syncStatus.append(status,syncButton)'));
 assert.ok(app.includes('window.BTProfileSave.save({'),'Account Settings Save must delegate to verified profile transaction');
-assert.ok(html.includes('js/account-profile-save.js?v=4.7.16'),'Account transaction module must load');
+assert.ok(html.includes('js/account-profile-save.js?v=4.7.32'),'Account transaction module must load');
 assert.ok(!app.includes("btn('Save Password'"),'Password save must use main Save button');
 assert.ok(app.includes('passwordFields.hidden=true'));
 assert.ok(!app.includes('Save a Copy')&&!app.includes('Save My Progress'));

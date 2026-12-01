@@ -941,3 +941,19 @@ body #bt-spark-root .arena-detail-stats strong{overflow-wrap:anywhere}
 #quiz:not([lang="si"]) :is(.rc-si,.rc-title [lang="si"]),#quiz[lang="si"] :is(.rc-eng,.rc-title [lang="en"]){display:none}
 
 #bt-spark-root :is(.arena-outlet-winner,.arena-contact-links a):focus-visible{outline:3px solid currentColor;outline-offset:3px}
+
+#arena-inbox-bell.has-unread::after{content:"";position:absolute;right:3px;top:3px;width:9px;height:9px;border-radius:50%;background:#27d977;border:2px solid #fff;pointer-events:none}
+body #bt-spark-root .arena-auth-help{margin:16px 0 0!important}
+body #bt-spark-root .arena-pass-wrap{position:relative;width:100%;min-width:0}
+body #bt-spark-root .arena-pass-wrap input{width:100%;box-sizing:border-box;margin:0!important;padding-right:48px!important;min-height:44px}
+body #bt-spark-root .arena-pass-wrap button.arena-pass-eye{position:absolute;inset:0 0 0 auto;width:44px;min-width:0;min-height:0;height:100%;margin:0!important;padding:0!important;border:0!important;border-radius:8px;display:grid;place-items:center;background:transparent!important;color:#ffeddb!important;box-shadow:none!important;transform:none!important}
+.arena-pass-eye svg{width:21px;height:21px}.arena-pass-eye[aria-pressed=false] .eye-slash{display:none}
+body #bt-spark-root .arena-signin-actions>button{min-height:44px;height:auto;white-space:normal;line-height:1.25}
+body #paper-select #all-question-papers .questions-paper{background:linear-gradient(120deg,#ffffffed,#fff9f1dd 58%,#ffe9e1c9)!important;border-color:#ffffffb8!important;border-inline-start-color:#bc1727!important;box-shadow:inset 0 1px 0 #fff,0 4px 14px #6525231c!important;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.result-card:is(.correct-card,.wrong-card){display:flow-root}
+.result-card:is(.correct-card,.wrong-card) .bt-answer-mascot{position:static;display:block;width:96.25px;height:113.75px;margin:4px 0 0 auto}
+.pg-earned-toast img:is([src$="pizza-correct.png"],[src$="pizza-wrong.png"]){width:84px;height:96.25px}
+@media(max-width:390px){.result-card:is(.correct-card,.wrong-card) .bt-answer-mascot{width:75.25px;height:92.75px}}
+
+body #bt-spark-root.arena-account-mode .arena-settings-dialog .arena-pass-wrap button.arena-pass-eye{color:#50424b!important}
+.arena-pass-wrap input::-ms-reveal{display:none}
