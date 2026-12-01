@@ -957,3 +957,10 @@ body #paper-select #all-question-papers .questions-paper{background:linear-gradi
 
 body #bt-spark-root.arena-account-mode .arena-settings-dialog .arena-pass-wrap button.arena-pass-eye{color:#50424b!important}
 .arena-pass-wrap input::-ms-reveal{display:none}
+
+.arena-outlet-requests{display:grid;gap:12px;margin-bottom:16px}
+.arena-outlet-requests article{padding:14px;border:1px solid currentColor;border-color:#98929260;border-radius:14px}
+.arena-outlet-requests strong,.arena-outlet-requests p{overflow-wrap:anywhere}
+body #bt-spark-root .arena-outlet-requests .arena-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+body #bt-spark-root .arena-outlet-requests .arena-actions button{width:100%;min-height:44px;margin:0}
+.arena-outlet-requests small:not(:empty){display:block;margin-top:8px}
