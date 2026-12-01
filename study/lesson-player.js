@@ -72,6 +72,7 @@
  }
  function navBar(root, destination){
    const nav=make('nav','questions-library-nav');
+   if(destination==='library')nav.classList.add('pa-lesson-nav');
    const back=make('button','questions-library-back pa-study-home','← Home');back.type='button';
    back.onclick=()=>global.showScreen('home');
    nav.append(back);
@@ -438,7 +439,7 @@
      const category=categories[lesson.sourceId];
      const titles={training:'මෙහෙයුම් හා පුහුණුව',values:'Gamma සාරධර්ම හා ප්‍රතිපත්ති',handbook:'සේවක අත්පොත'};
      text.querySelector('.pa-study-tag').textContent=category.icon+' '+(translated?titles[lesson.sourceId]:category.title);
-     mark.textContent=done[id]?(translated?'✓ පාඩම සම්පූර්ණයි':'✓ Lesson completed'):(translated?'✓ ඉගෙනගත් බව සලකුණු කරන්න':'✓ Mark as learned');
+     if(mark)mark.textContent=translated?'✓ ඉගෙනගත් බව සලකුණු කරන්න':'✓ Mark as learned';
      prev.textContent=translated?'← පෙර පාඩම':'← Previous';
      next.textContent=translated?'ඊළඟ පාඩම →':'Next lesson →';
      revise.textContent=translated?'ඉක්මන් පුනරීක්ෂණය':'Quick revision';
@@ -447,16 +448,23 @@
    const language=make('div','pa-study-language');if(translations[id])language.append(languageButton(display,lessonSinhala));
    root.append(language,sections);
    const footer=make('div','pa-study-lesson-footer');
-   const mark=make('button','pa-study-mark',done[id]?'✓ Lesson completed':'✓ Mark as learned');
-   mark.type='button';mark.onclick=()=>{done[id]=true;save();mark.textContent=lessonSinhala?'✓ පාඩම සම්පූර්ණයි':'✓ Lesson completed';mark.classList.add('is-complete');};
-   if(done[id])mark.classList.add('is-complete');
+   let mark=null;
+   if(done[id])footer.classList.add('is-learned');
+   else{
+     mark=make('button','pa-study-mark','✓ Mark as learned');mark.type='button';
+     mark.onclick=()=>{
+       done[id]=true;save();footer.classList.add('is-learned');mark.remove();mark=null;
+       (next.disabled?prev:next).focus({preventScroll:true});
+     };
+     footer.append(mark);
+   }
    const index=lessons.findIndex(l=>l.id===id);
    const prev=make('button','pa-study-prev','← Previous');
    prev.type='button';prev.disabled=index<=0;prev.onclick=()=>openLesson(lessons[index-1].id);
    const next=make('button','pa-study-next','Next lesson →');
    next.type='button';next.disabled=index>=lessons.length-1;
    next.onclick=()=>openLesson(lessons[index+1].id);
-   const revise=make('button','pa-study-next','Quick revision');revise.onclick=()=>revision(id);append(footer,mark,prev,next,revise);root.append(footer);display(Boolean(lessonSinhala&&translations[id]));
+   const revise=make('button','pa-study-next','Quick revision');revise.onclick=()=>revision(id);append(footer,prev,next,revise);root.append(footer);display(Boolean(lessonSinhala&&translations[id]));
 
    const screen=$('study-select');if(screen)screen.scrollTop=0;
    global.scrollTo?.({top:0,behavior:'instant'});

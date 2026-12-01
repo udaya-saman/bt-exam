@@ -192,7 +192,21 @@ test('Study Academy loads 57 PDF-based lessons and saves progress',async({page})
  await expect(page.locator('.pa-study-lesson-hero')).toBeVisible();
  await expect(page.locator('.pa-study-bullets li').first()).toBeVisible();
  await page.locator('.pa-study-mark').click();
- await expect(page.locator('.pa-study-mark')).toContainText('Lesson completed');
+ const footer=page.locator('.pa-study-lesson-footer.is-learned');
+ await expect(page.locator('.pa-study-mark')).toHaveCount(0);
+ await expect(footer.locator('button')).toHaveText(['← Previous','Next lesson →','Quick revision']);
+ for(const width of [320,768,1280]){
+  await page.setViewportSize({width,height:740});
+  const [prev,next,revision]=await footer.locator('button').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().toJSON()));
+  expect(prev.y).toBe(next.y);expect(next.x).toBeGreaterThan(prev.right);expect(revision.y).toBeGreaterThan(prev.bottom);
+ }
+ await expect(page.locator('.pa-lesson-nav')).toHaveCSS('background-image',/rgb\(8, 116, 59\)/);
+ await footer.getByRole('button',{name:'Next lesson'}).click();
+ await expect(page.locator('.pa-study-mark')).toBeVisible();
+ await page.locator('.pa-study-prev').click();
+ await expect(footer.locator('button')).toHaveCount(3);
+ await expect(page.locator('.pa-study-mark')).toHaveCount(0);
+ await page.setViewportSize({width:320,height:740});
  await page.screenshot({path:'tests/screenshot-study.png',fullPage:true});
  await page.locator('.pa-study-back').click();
  await expect(page.locator('.pa-study-progress')).toContainText('1 of 57');

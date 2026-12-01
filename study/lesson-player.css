@@ -79,7 +79,12 @@
 .pa-study-lesson-footer{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:18px}
 .pa-study-lesson-footer button{min-height:45px;border-radius:12px;padding:11px 16px;font-size:13px;font-weight:950;cursor:pointer;border:1px solid #f9d1c2}
 .pa-study-mark{background:linear-gradient(#30c746,#09882b);color:white!important;border-color:#9ae59f!important;box-shadow:0 3px 0 #006b1b}
-.pa-study-mark.is-complete{background:#dff6df;color:#118238!important;border-color:#a7d4b0!important;box-shadow:none}
+body #study-select .questions-library-nav.pa-lesson-nav{
+ background:linear-gradient(111deg,#07562c,#08743b 68%,#118044)!important;
+ border-color:#58a97580;box-shadow:0 8px 19px #135e373c
+}
+.pa-study-lesson-footer.is-learned{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+.pa-study-lesson-footer.is-learned button:last-child{grid-column:1/-1}
 .pa-study-prev,.pa-study-next{background:#fffbf7;color:#a40d25}
 .pa-study-lesson-footer button:disabled{opacity:.4;cursor:not-allowed}
 .pa-study-edition-note{font-size:12px;line-height:1.5;color:#745d55;margin-top:20px}
