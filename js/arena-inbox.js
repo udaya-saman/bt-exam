@@ -10,7 +10,7 @@
   function add(id,text,mascot,at=Date.now()){
    refresh();
    if(state.items.some(item=>item.id===id))return;
-   state.items.push({id,text,mascot,at});
+   state.items.push({id,text,mascot,at,unread:true});
    state.items.sort((a,b)=>b.at-a.at);state.items.length=Math.min(state.items.length,50);save();
   }
   function observe(next,away,change){
@@ -52,7 +52,12 @@
    else if(state.version&&current!==state.version)add('release:'+current,'BT Exam was updated to '+current+'.','pizza-update.png');
    state.version=current;save();
   }
-  return {uid,items:()=>{refresh();return state.items;},add,observe,version};
+  function markRead(){
+   refresh();if(!state.items.some(item=>item.unread))return;
+   for(const item of state.items)delete item.unread;
+   save();
+  }
+  return {uid,markRead,items:()=>{refresh();return state.items;},add,observe,version};
  }
  global.ArenaInbox={open};
 })(window);

@@ -124,11 +124,11 @@ function input(base,overrides={}){return {...base,name:profile.username,avatar:'
  assert(profileRender.indexOf('box.append(footer)')<bottom);
  assert(profileRender.includes('syncStatus.append(status,syncButton)'));
  assert(html.includes('css/player-card-v42.css?v=4.2.0'));
- assert(html.includes('js/account-profile-save.js?v=4.7.16'));
+ assert(html.includes('js/account-profile-save.js?v=4.7.32'));
  assert(css.includes('.arena-profile-mode')&&css.includes('.arena-account-mode'));
  assert(css.includes('prefers-reduced-motion'));
  assert(sw.includes('css/player-card-v42.css?v=4.2.0'));
- assert(sw.includes('js/account-profile-save.js?v=4.7.16'));
+ assert(sw.includes('js/account-profile-save.js?v=4.7.32'));
  assert.match(version,/^4\.7\.\d+-arena$/);
  assert(app.includes("const APP_VERSION='"+version+"'"));
 

@@ -1,5 +1,5 @@
 {
-  "version": "4.7.31-arena",
+  "version": "4.7.32-arena",
   "released": "2026-12-01",
-  "notes": "Green lesson headers and a simpler footer for learned lessons."
+  "notes": "Unread notification indicator, quiz feedback and account form improvements."
 }

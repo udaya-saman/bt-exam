@@ -703,8 +703,9 @@ test('Loading, sign-in actions and notification scroll boundaries on a phone',as
   window.readyForTest=finishLoading;
   window.notificationsForTest=()=>{
    user={uid:'me'};profile={uid:'me',username:'Me',outlet:'Matara'};
-   inbox={items:()=>Array.from({length:50},(_,i)=>({text:'Update '+i,at:1700000000000+i,mascot:'pizza-correct.png'}))};
-   openNotifications();
+   inbox=window.ArenaInbox.open(user.uid,localStorage);
+   for(let i=0;i<50;i++)inbox.add(String(i),'Update '+i,'pizza-correct.png',1700000000000+i);
+   paintInbox();close();
   };
  })();`;
  await page.setViewportSize({width:320,height:660});
@@ -717,7 +718,17 @@ test('Loading, sign-in actions and notification scroll boundaries on a phone',as
  const create=page.getByRole('button',{name:'Create account',exact:true}),login=page.getByRole('button',{name:'SIGN IN',exact:true});
  const a=await create.boundingBox(),b=await login.boundingBox();expect(a.y).toBe(b.y);expect(a.x+a.width).toBeLessThan(b.x);
  await create.click();await expect(page.getByRole('button',{name:'REGISTER',exact:true})).toBeVisible();
+ const [left,right]=await page.locator('.arena-signin-actions button').all();
+ expect(await left.textContent()).toBe('Already registered? Sign in');expect(await right.textContent()).toBe('REGISTER');
+ expect((await left.boundingBox()).y).toBe((await right.boundingBox()).y);
+ const password=page.getByLabel('Password (6 or more characters)',{exact:true});
+ await password.fill('abcdef');expect(await password.evaluate(el=>el.checkValidity())).toBe(true);
+ const eye=page.getByRole('button',{name:'Show password',exact:true});
+ await eye.click();await expect(password).toHaveAttribute('type','text');await expect(password).toHaveValue('abcdef');
+ await eye.click();await expect(password).toHaveAttribute('type','password');
  await page.evaluate(()=>notificationsForTest());
+ const bell=page.locator('#arena-inbox-bell');await expect(bell).toHaveClass(/has-unread/);
+ await bell.click();await expect(bell).not.toHaveClass(/has-unread/);
  const feed=page.locator('.arena-inbox'),heading=page.getByText('Your latest updates.'),actions=page.locator('.arena-inbox-actions');
  const bounds=async()=>[(await heading.boundingBox()).y,(await actions.boundingBox()).y];
  const before=await bounds();
