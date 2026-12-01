@@ -789,3 +789,39 @@ test('Signed-in daily decks skip displayed questions and assessment choices queu
  const deck=await page.evaluate(()=>BTAssessmentPractice.getQuestions().map(q=>q.q));
  expect(deck).toHaveLength(86-seen.visited.length);expect(deck.some(q=>seen.visited.includes(q))).toBe(false);
 });
+
+test('Outlet review shows the player and route, preserves pending work on Back and returns after the last decision',async({page})=>{
+ const app=require('node:fs').readFileSync('js/bt-spark.js','utf8');
+ const fixture=app.slice(0,app.indexOf('if(!config||!config.apiKey'))+`
+  user={uid:'admin'};admins=true;profile={uid:'admin',username:'Manager',outlet:'Other'};
+  const docs={
+   'users/a':{username:'Amali',outlet:'Matara'},'users/b':{username:'Ravi',outlet:'Galle'},
+   'outletRequests/one':{uid:'a',from:'Matara',to:'Galle',status:'pending'},
+   'outletRequests/two':{uid:'b',from:'Galle',to:'Matara',status:'pending'}
+  };
+  const read=async key=>({exists:()=>!!docs[key],data:()=>docs[key]});
+  F={doc:(_,collection,id)=>collection+'/'+id,getDoc:read,serverTimestamp:()=>1,
+   Timestamp:{fromMillis:()=>({seconds:0,nanoseconds:0,toMillis:()=>0})},
+   runTransaction:async(_,write)=>write({get:read,update:(ref,changes)=>Object.assign(docs[ref],changes)})};
+  window.sendRequests=()=>receiveOutletRequests({docs:Object.entries(docs).filter(([k,v])=>k.startsWith('outletRequests/')&&v.status==='pending').map(([key,data])=>({id:key.split('/')[1],data:()=>data}))});
+  window.fixtureDocs=docs;finishLoading();profilePanel();
+ })();`;
+ await page.route('**/js/bt-spark.js',route=>route.fulfill({contentType:'text/javascript',body:fixture}));
+ await page.setViewportSize({width:320,height:660});
+ await page.goto('http://127.0.0.1:8765/index.html');
+ await expect(page.locator('.arena-outlet-pill')).toHaveText('No outlet selected');
+ await page.evaluate(()=>sendRequests());
+ const rows=page.locator('.arena-outlet-requests article');
+ await expect(rows).toHaveCount(2);
+ await expect(rows.first()).toContainText('Amali');await expect(rows.first()).toContainText('From Matara to Galle');
+ await page.getByRole('button',{name:'Back to Manage'}).click();
+ await page.evaluate(()=>sendRequests());
+ await page.getByRole('button',{name:'Outlet change requests (2)',exact:true}).click();
+ await rows.first().getByRole('button',{name:'Approve'}).click();
+ await expect(rows).toHaveCount(1);await expect(rows.first()).toContainText('Ravi');
+ await rows.first().getByRole('button',{name:'Reject'}).click();
+ await expect(page.getByRole('heading',{name:'Manage',exact:true})).toBeVisible();
+ const saved=await page.evaluate(()=>fixtureDocs);
+ expect(saved['outletRequests/one'].status).toBe('approved');expect(saved['users/a'].outlet).toBe('Galle');
+ expect(saved['outletRequests/two'].status).toBe('rejected');expect(saved['users/b'].outlet).toBe('Galle');
+});

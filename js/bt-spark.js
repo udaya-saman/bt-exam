@@ -2,7 +2,7 @@
 (async()=>{
 'use strict';
 const config=window.BT_FIREBASE_CONFIG,VERSION='13.2.0';
-const APP_VERSION='4.7.32-arena';let latestUpdate=null;
+const APP_VERSION='4.7.33-arena';let latestUpdate=null;
 const OUTLETS=['Akuressa','Aluthgama','Ambalangoda','Embilipitiya','Galle','Karapitiya','Matara','Matara 02','Megalle','Monaragala','Tangalle','Unawatuna','Welipenna A','Welipenna B','Other'];
 const RESERVED=new Set(['indika','udaya']);
 const rankEligible=p=>p&&p.outlet!=='Other'&&!RESERVED.has(String(p.username||p.name||'').toLowerCase())&&!p.isAdmin;
@@ -910,7 +910,7 @@ async function profilePanel(){
  avatar.alt='Player picture';avatar.onerror=()=>{avatar.onerror=null;avatar.src='./images/arena/mascot-avatar.png';};
  const person=document.createElement('div');person.className='arena-person-info';
  const personName=document.createElement('h3');personName.textContent=profile.username;
- const outletLabel=document.createElement('span');outletLabel.className='arena-outlet-pill';outletLabel.textContent=profile.outlet;
+ const outletLabel=document.createElement('span');outletLabel.className='arena-outlet-pill';outletLabel.textContent=profile.outlet==='Other'?'No outlet selected':profile.outlet;
  person.append(personName,outletLabel);
  const levels=document.createElement('div');levels.className='arena-level-wrap';
  const lvl=window.BTRewards?.level(Number(totals.points||0))||{number:1,percent:0,next:500,points:0,current:0,required:500,remaining:500};
@@ -1150,11 +1150,62 @@ window.BTExamUI={
 function adminPanel(){
  if(!admins||!user)return;
  const box=open('Manage','Review outlet changes and manage accounts.',adminPanel);box.classList.add('arena-admin-panel');
- const pending=requests.filter(r=>r.status==='pending');if(!pending.length)box.append(document.createTextNode('No pending requests.'));
- for(const r of pending){const p=document.createElement('p');p.textContent=r.from+' → '+r.to;box.append(p);box.append(btn('Approve',()=>decide(r,true)),btn('Reject',()=>decide(r,false),true));}
+ const review=btn('Outlet change requests ('+requests.length+')',outletRequestPanel,true);
+ review.disabled=!requests.length;box.append(review);
  box.append(btn('Manage users',manageUsers,true));
  box.append(btn('Check saved answers',viewSyncHealth,true));
  box.append(btn('Review activity flags',reviewActivityFlags,true),btn('Close',close,true));
+}
+function outletRequestPanel(){
+ if(!admins||!user)return;
+ if(!requests.length){adminPanel();return;}
+ const box=open('Outlet change requests','Review each player’s requested transfer.',outletRequestPanel);
+ const list=document.createElement('div');list.className='arena-outlet-requests';
+ box.append(list,btn('Back to Manage',adminPanel,true));
+ renderOutletRequests(list);
+}
+function renderOutletRequests(list){
+ const pendingIds=new Set(requests.map(req=>req.id));
+ for(const row of [...list.children])if(!pendingIds.has(row.dataset.id))row.remove();
+ const displayed=new Set([...list.children].map(row=>row.dataset.id));
+ for(const req of requests){
+  if(displayed.has(req.id))continue;
+  const row=document.createElement('article');row.dataset.id=req.id;
+  const name=document.createElement('strong');name.textContent='Loading player…';
+  const route=document.createElement('p');route.textContent='From '+req.from+' to '+req.to;
+  const actions=document.createElement('div');actions.className='arena-actions';
+  const message=document.createElement('small');message.setAttribute('role','status');
+  async function review(yes){
+   const reviewer=user.uid;
+   approve.disabled=reject.disabled=true;message.textContent='Saving decision…';
+   try{
+    await decide(req,yes);
+    if(user?.uid!==reviewer)return;
+    requests=requests.filter(item=>item.id!==req.id);
+    if(list.isConnected)refreshOutletReview(false);
+   }catch(err){
+    message.textContent=errorMessage(err);approve.disabled=reject.disabled=false;
+   }
+  }
+  const approve=btn('Approve',()=>review(true));approve.classList.add('pg-btn-green');
+  const reject=btn('Reject',()=>review(false));
+  actions.append(approve,reject);row.append(name,route,actions,message);list.append(row);
+  F.getDoc(F.doc(db,'users',req.uid)).then(snap=>{
+   name.textContent=snap.exists()?snap.data().username:'Deleted account';
+  }).catch(()=>{name.textContent=users.find(player=>player.uid===req.uid)?.name||'Player name unavailable';});
+ }
+}
+function refreshOutletReview(arrived){
+ const list=root.querySelector('.arena-outlet-requests');
+ if(list){
+  if(requests.length)renderOutletRequests(list);else adminPanel();
+ }else if(arrived)outletRequestPanel();
+ else if(root.querySelector('.arena-admin-panel'))adminPanel();
+}
+function receiveOutletRequests(snapshot){
+ const previous=new Set(requests.map(req=>req.id));
+ requests=snapshot.docs.map(doc=>({...doc.data(),id:doc.id}));
+ refreshOutletReview(requests.some(req=>!previous.has(req.id)));
 }
 async function adminCreateUser(){
  if(!admins||!user)return;
@@ -1375,16 +1426,13 @@ async function reviewActivityFlags(){
  box.append(btn('BACK TO ADMIN',adminPanel,true),btn('CLOSE',close,true));
 }
 async function decide(req,yes){
- try{
-  await F.runTransaction(db,async tx=>{
-   const ref=F.doc(db,'outletRequests',req.id),snapshot=await tx.get(ref);
-   if(!snapshot.exists()||snapshot.data().status!=='pending')throw Error('Request no longer pending.');
-   const pending=snapshot.data();
-   if(yes)await transferOutlet(tx,pending.uid,pending.from,pending.to,false);
-   tx.update(ref,{status:yes?'approved':'rejected',reviewedBy:user.uid,reviewedAt:F.serverTimestamp()});
-  });note('Request processed.');
- }
- catch(e){note(errorMessage(e));}
+ await F.runTransaction(db,async tx=>{
+  const ref=F.doc(db,'outletRequests',req.id),snapshot=await tx.get(ref);
+  if(!snapshot.exists()||snapshot.data().status!=='pending')return;
+  const pending=snapshot.data();
+  if(yes)await transferOutlet(tx,pending.uid,pending.from,pending.to,false);
+  tx.update(ref,{status:yes?'approved':'rejected',reviewedBy:user.uid,reviewedAt:F.serverTimestamp()});
+ });
 }
 async function seedKeys(){
  if(!admins||norm(profile?.username)!=='udaya'){note('Only Udaya can set up answer keys.');return;}
@@ -1413,6 +1461,7 @@ async function seedKeys(){
 function show(view){if(!user||!profile){gate();return;}if(view==='board')board();else if(view==='admin'&&admins)adminPanel();else profilePanel();}
 async function session(u){
  if(user?.uid!==u?.uid){
+  requests=[];
   syncIssue='';stopInbox();
   if(unsubscribe){unsubscribe();unsubscribe=null;}
   if(unsubscribeAdmin){unsubscribeAdmin();unsubscribeAdmin=null;}
@@ -1442,10 +1491,15 @@ async function session(u){
   const adminDocument=await readSessionDoc(F.doc(db,'admins',u.uid),true);
   admins=!!(adminDocument?.exists()&&adminDocument.data().enabled===true);
   if(admins)F.deleteDoc(F.doc(db,'publicRanks',u.uid)).catch(err=>console.warn('Could not hide previous public ranking:',err.code||err));
-  if(admins){if(unsubscribeAdmin)unsubscribeAdmin();let sawRequests=false;let previousIds=new Set();unsubscribeAdmin=F.onSnapshot(F.query(F.collection(db,'outletRequests'),F.where('status','==','pending')),s=>{requests=s.docs.map(d=>({id:d.id,...d.data()}));const ids=new Set(requests.map(r=>r.id));if(sawRequests&&requests.some(r=>!previousIds.has(r.id)))note('New outlet-change request requires approval.');if(!sawRequests&&requests.length)note('You have '+requests.length+' pending outlet requests.');previousIds=ids;sawRequests=true;});}
   try{active=JSON.parse(localStorage.getItem(akey())||'null')}catch(_){active=null}
   if(unsubscribeProfile)unsubscribeProfile();unsubscribeProfile=F.onSnapshot(F.doc(db,'users',u.uid),d=>{if(d.exists()&&auth?.currentUser?.uid===u.uid){const resetChanged=(profile?.scoreResetAt?.toMillis?.()||0)!==(d.data().scoreResetAt?.toMillis?.()||0);profile={...d.data(),uid:u.uid};updateCorrectRun();refreshCachedRun?.();if(resetChanged&&!root.hidden&&root.classList.contains('arena-profile-mode'))profilePanel();rememberUsername(profile.username);if(!d.metadata?.hasPendingWrites&&!d.metadata?.fromCache)celebrateAchievements(profile);}});
   startInbox(u.uid);close();celebrateAchievements(profile);if(typeof checkSavedSession==='function')checkSavedSession();restoreCloudSession();sync();if(!unsubscribe)listen();
+  if(admins){
+   unsubscribeAdmin?.();
+   unsubscribeAdmin=F.onSnapshot(F.query(F.collection(db,'outletRequests'),F.where('status','==','pending')),snapshot=>{
+    if(admins&&user?.uid===u.uid)receiveOutletRequests(snapshot);
+   });
+  }
  }catch(e){gate('setup',!navigator.onLine?'Turn on mobile data or connect to Wi-Fi once to load your player card on this device.':errorMessage(e));}
 }
 async function checkForUpdates(){
