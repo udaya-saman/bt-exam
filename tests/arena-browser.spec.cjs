@@ -825,3 +825,33 @@ test('Outlet review shows the player and route, preserves pending work on Back a
  expect(saved['outletRequests/one'].status).toBe('approved');expect(saved['users/a'].outlet).toBe('Galle');
  expect(saved['outletRequests/two'].status).toBe('rejected');expect(saved['users/b'].outlet).toBe('Galle');
 });
+
+test('Answer feedback crosses the original top-right border and its points toast stays compact',async({page})=>{
+ const app=require('node:fs').readFileSync('js/bt-spark.js','utf8');
+ const fixture=app.slice(0,app.indexOf('if(!config||!config.apiKey'))+'window.awardForTest=award;finishLoading();})();';
+ await page.route('**/js/bt-spark.js',route=>route.fulfill({contentType:'text/javascript',body:fixture}));
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.goto('http://127.0.0.1:8765/index.html');
+ await page.evaluate(()=>startPaper('paper1'));
+ for(const width of [320,390,391,768,1280]){
+  await page.setViewportSize({width,height:800});
+  for(const correct of [true,false]){
+   await page.evaluate(correct=>{
+    showExplanation(correct,false,{exp:'Read the explanation carefully. '.repeat(10),si:''});
+    awardForTest(correct?20:0,correct);
+   },correct);
+   const card=page.locator('#quiz .result-card');
+   await card.evaluate(node=>Promise.all(node.getAnimations().map(a=>a.finished)));
+   const geometry=await card.evaluate(node=>{
+    const art=node.querySelector('img').getBoundingClientRect(),box=node.getBoundingClientRect();
+    const text=document.createRange();text.selectNodeContents(node.querySelector('.rc-eng'));
+    const overlap=[...text.getClientRects()].some(line=>line.bottom>art.top&&line.top<art.bottom&&line.right>art.left&&line.left<art.right);
+    return [art.top-box.top,box.right-art.right,art.width,art.height,overlap];
+   });
+   expect(geometry).toEqual(width<=390?[-15,9,75.25,92.75,false]:[-20,9,96.25,113.75,false]);
+   const toast=page.locator('.pg-earned-toast img');
+   await expect(toast).toHaveCSS('width','48px');await expect(toast).toHaveCSS('height','55px');
+   await expect(toast).toHaveCSS('object-fit','contain');
+  }
+ }
+});
