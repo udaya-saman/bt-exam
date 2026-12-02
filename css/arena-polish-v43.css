@@ -1,6 +1,6 @@
 /* Arena polish: scoped interface improvements */
 body #bt-spark-root.arena-board-mode .panel,body #bt-spark-root.arena-profile-mode .panel{position:relative;isolation:isolate}
-body #bt-spark-root.arena-board-mode .panel:after,body #bt-spark-root.arena-profile-mode .panel:after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.20;background:url("../images/arena/chalk-food-v45.png") repeat;background-size:320px 320px;}
+body #bt-spark-root.arena-board-mode .panel:after,body #bt-spark-root.arena-profile-mode .panel:after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.20;background:url("../images/arena/chalk-food-v45.png?v=4.7.35") repeat;background-size:320px 320px;}
 #bt-spark-root .arena-board-mode .pg-leader-card{margin:8px 0}
 #bt-spark-root.arena-board-mode .pg-leader-card{margin:8px 0!important;padding:12px 10px!important;border-radius:17px!important}
 #bt-spark-root.arena-board-mode .pg-leader-card.arena-rank-1{padding:19px 13px!important;margin:18px 0 12px!important}
@@ -350,7 +350,7 @@ body #bt-spark-root.arena-profile-mode .arena-stat-art{
 }
 body #bt-spark-root.arena-profile-mode .arena-stat-correct .arena-stat-art{
  background:#f6d18512!important;
- filter:grayscale(1) sepia(.85) saturate(1.6) hue-rotate(350deg) brightness(1.13)!important;
+
 }
 body #bt-spark-root.arena-profile-mode .arena-stat strong{
  color:#fff6e6!important;
@@ -976,3 +976,5 @@ body #bt-spark-root.arena-account-mode .arena-settings-dialog .arena-pass-wrap b
 body #bt-spark-root .arena-outlet-requests .arena-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 body #bt-spark-root .arena-outlet-requests .arena-actions button{width:100%;min-height:44px;margin:0}
 .arena-outlet-requests small:not(:empty){display:block;margin-top:8px}
+
+body #bt-spark-root.arena-profile-mode .arena-player-controls button.arena-gold-board{min-height:67.6px!important}

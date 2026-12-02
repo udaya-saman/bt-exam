@@ -242,7 +242,7 @@ test('Player Card and rewards fit narrow phones',async({page})=>{
  const rowGap=await page.locator('.arena-personal-ranks').evaluate(el=>el.getBoundingClientRect().top-el.previousElementSibling.getBoundingClientRect().bottom);
  expect(rowGap).toBeGreaterThanOrEqual(0);expect(rowGap).toBeLessThanOrEqual(8);
  expect(styles.charcoalBackground).toContain('rgb(69, 72, 77)');
- expect(styles.correctFilter).not.toBe('none');
+ expect(styles.correctFilter).toBe('none'); // Preserve the illustrated checkmark’s own green enamel.
  await expect(page.locator('#bt-spark-root .arena-level-wrap small')).toHaveText('450 / 500 pts');
  await expect(page.locator('#bt-spark-root .arena-level-track')).toHaveAttribute('aria-valuemax','500');
  await expect(page.locator('#bt-spark-root .arena-level-track')).toHaveAttribute('aria-valuenow','450');

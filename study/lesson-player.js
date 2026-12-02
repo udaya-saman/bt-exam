@@ -327,9 +327,11 @@
    };
    return button;
  }
+ const refreshedMemoryArt=new Set(['h06-1','h06-2','h07-1','h08-3','h09-1','h09-2','h09-3','h24-3','v02-1']);
  function memoryImage(id,index,heading,className){
    const image=make('img',className);
-   image.src='./study/art/memory/'+id+'-'+(index+1)+'.jpg';
+   const key=id+'-'+(index+1);
+   image.src='./study/art/memory/'+key+'.jpg'+(refreshedMemoryArt.has(key)?'?v=4.7.35':'');
    image.width=480;image.height=320;image.alt=heading;image.decoding='async';
    return image;
  }

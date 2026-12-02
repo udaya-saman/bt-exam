@@ -2,7 +2,7 @@
 (async()=>{
 'use strict';
 const config=window.BT_FIREBASE_CONFIG,VERSION='13.2.0';
-const APP_VERSION='4.7.34-arena';let latestUpdate=null;
+const APP_VERSION='4.7.35-arena';let latestUpdate=null;
 const OUTLETS=['Akuressa','Aluthgama','Ambalangoda','Embilipitiya','Galle','Karapitiya','Matara','Matara 02','Megalle','Monaragala','Tangalle','Unawatuna','Welipenna A','Welipenna B','Other'];
 const RESERVED=new Set(['indika','udaya']);
 const rankEligible=p=>p&&p.outlet!=='Other'&&!RESERVED.has(String(p.username||p.name||'').toLowerCase())&&!p.isAdmin;
@@ -925,7 +925,7 @@ async function profilePanel(){
  const stats=document.createElement('div');stats.className='arena-stats-grid';
  for(const [count,word,asset] of [[totals.points,'Points','points'],[totals.correct,'Correct','correct'],[answerAccuracy(totals.correct,totals.answered),'Accuracy','answered']]){
    const item=document.createElement('div');item.className='arena-stat';item.dataset.playerStat=word;if(word==='Correct')item.classList.add('arena-stat-correct');if(word==='Accuracy'){item.classList.add('arena-stat-accuracy');item.title=totals.correct+' correct out of '+totals.answered+' recorded answers';}
-   const icon=document.createElement('img');icon.className='arena-stat-art';icon.src='./images/arena/stat-'+asset+'.png';icon.alt='';icon.decoding='async';
+   const icon=document.createElement('img');icon.className='arena-stat-art';icon.src='./images/arena/stat-'+asset+'.png?v=4.7.35';icon.alt='';icon.decoding='async';
    const detail=document.createElement('div');const number=document.createElement('strong');number.textContent=typeof count==='string'?count:Number(count).toLocaleString();
    const label=document.createElement('span');label.textContent=word;detail.append(number,label);item.append(icon,detail);stats.append(item);
  }body.append(stats);
