@@ -49,7 +49,8 @@ for(const lesson of all){
   const path='study/art/memory/'+lesson.id+'-'+(i+1)+'.jpg';
   const bytes=fs.readFileSync(path);assert.equal(bytes.readUInt16BE(0),0xffd8);
   memoryArt.add(path);memoryHashes.add(crypto.createHash('sha256').update(bytes).digest('hex'));
-  assert(offline.includes('"./'+path+'"'),path+' must work offline');
+  const refreshed=['h06-1','h06-2','h07-1','h08-3','h09-1','h09-2','h09-3','h24-3','v02-1'].includes(lesson.id+'-'+(i+1));
+  assert(offline.includes('"./'+path+(refreshed?'?v=4.7.35':'')+'"'),path+' must work offline');
  });
 }
 assert.equal(memoryArt.size,114);assert.equal(memoryHashes.size,114);
@@ -63,7 +64,7 @@ assert.match(index,/PizzaStudyLessons\.open\(\)/);
 assert.match(index,/id="paper-select"/);
 assert.match(index,/const PAPERS\s*=/);
 assert.match(index,/startPaper\(paperId\)/);
-assert.match(index,/study\/lesson-player\.js\?v=4\.7\.31/);
+assert.match(index,/study\/lesson-player\.js\?v=4\.7\.35/);
 assert.match(index,/study\/lesson-player\.css\?v=4\.7\.31/);
 const script=read('study/lesson-player.js');
 new vm.Script(script,{filename:'study/lesson-player.js'});
@@ -75,7 +76,7 @@ assert.match(style,/prefers-reduced-motion/);
 assert.doesNotMatch(style,/<svg|\.svg\b/);
 const worker=read('sw.js');
 docs.forEach(name=>assert(worker.includes('study/content/'+name+'.json')));
-assert.match(worker,/study\/lesson-player\.js\?v=4\.7\.31/);
+assert.match(worker,/study\/lesson-player\.js\?v=4\.7\.35/);
 assert.match(worker,/study\/lesson-player\.css\?v=4\.7\.31/);
 new vm.Script(worker,{filename:'sw.js'});
 const ver=JSON.parse(read('version.json')).version;
