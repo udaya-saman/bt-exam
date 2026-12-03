@@ -265,7 +265,7 @@ service cloud.firestore {
     allow create: if recorded(uid) && (allowedToPublish(uid, request.resource.data.name, request.resource.data.outlet)
       && publicFieldsOk(uid)
       && publicIncrement(zeroRank(), uid) || (admin() && restorePublicRank(uid)));
-    allow update: if (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['totalPoints','weeklyPoints']) || !exists(championshipPath()) || standing(resource.data)==standing(request.resource.data) || recorded(uid)) && ((allowedToPublish(uid, request.resource.data.name, request.resource.data.outlet)
+    allow update: if (request.resource.data.totalPoints==resource.data.totalPoints || recorded(uid)) && ((allowedToPublish(uid, request.resource.data.name, request.resource.data.outlet)
       && publicFieldsOk(uid)
       && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['outletAccuracy','weeklyAccuracy','lastEventId','totalPoints','weeklyPoints','monthlyPoints','outletPoints','outletWeeklyPoints','outletMonthlyPoints','outletAnswers','outletWeeklyAnswers','outletMonthlyAnswers','correctAnswers','dailyActivity','updatedAt','name','avatar'])
       && publicIncrement(resource.data, uid))
