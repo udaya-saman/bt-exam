@@ -306,7 +306,7 @@ for(const width of [320,375,430,768]){
   const practice=page.locator('#assessment-practice');
   await expect(practice).toHaveClass(/active/);
   await expect(page.locator('#bt-spark-dock')).toBeHidden();
-  await expect(practice.locator('#aq-quiz-q-info')).toHaveText('Question 1 of 86',{timeout:12000});
+  await expect(practice.locator('#aq-quiz-q-info')).toHaveText('Question 1 of 76',{timeout:12000});
   await expect(practice.locator('#aq-timer-val')).toHaveText(/^0:5[0-9]$|^1:00$/);
   const first=await page.evaluate(()=>BTAssessmentPractice.getQuestions()[0]);
   await expect(practice.locator('#aq-q-text')).toHaveText(first.q);
@@ -335,33 +335,33 @@ for(const width of [320,375,430,768]){
   await expect(practice.locator('#aq-score-display')).toHaveText(first.answer.correct.length?'100%':'0%');
   await expect(practice.locator('#aq-next-btn')).toBeVisible();
   await practice.locator('#aq-next-btn').click();
-  await expect(practice.locator('#aq-quiz-q-info')).toHaveText('Question 2 of 86');
+  await expect(practice.locator('#aq-quiz-q-info')).toHaveText('Question 2 of 76');
   await expect(practice.locator('#aq-prog-fill')).not.toHaveAttribute('style','width: 0%;');
   const overflow=await page.evaluate(()=>({viewport:innerWidth,body:document.documentElement.scrollWidth,screen:document.getElementById('assessment-practice').scrollWidth}));
   expect(overflow.body).toBeLessThanOrEqual(width+2);
   expect(overflow.screen).toBeLessThanOrEqual(width+2);
   await practice.locator('.reset-btn').click();
   await page.locator('.modal-btn-confirm').click();
-  await expect(practice.locator('#aq-quiz-q-info')).toHaveText('Question 1 of 86');
+  await expect(practice.locator('#aq-quiz-q-info')).toHaveText('Question 1 of 76');
   await expect(practice.locator('#aq-score-display')).toHaveText('0%');
   await practice.locator('.home-btn').click();
   await page.locator('.modal-btn-confirm').click();
   await expect(page.locator('#home.active')).toBeVisible();
  });
 }
-test('Assessment practice all 86 questions: mixed formats, score isolation, timeout and completion',async({page})=>{
+test('Assessment practice all 76 questions: mixed formats, score isolation, timeout and completion',async({page})=>{
  await page.setViewportSize({width:375,height:820});
  await page.goto('http://127.0.0.1:8765/index.html',{waitUntil:'load'});
  await page.evaluate(()=>{const root=document.getElementById('bt-spark-root');if(root)root.hidden=true;openQuestions();});
  await page.locator('.questions-assessment-paper').click();
- await expect(page.locator('#aq-quiz-q-info')).toHaveText('Question 1 of 86');
+ await expect(page.locator('#aq-quiz-q-info')).toHaveText('Question 1 of 76');
  const result=await page.evaluate(()=>{
   const qs=BTAssessmentPractice.getQuestions(),s=document.getElementById('assessment-practice');
   const get=id=>document.getElementById('aq-'+id);
   const before=JSON.stringify(Object.entries(localStorage).sort());
   let valid=0,written=0,invalid=0,multi=0,errors=0;
   for(const [i,q] of qs.entries()){
-   if(get('q-text').textContent!==q.q||get('quiz-q-info').textContent!=='Question '+(i+1)+' of 86')errors++;
+   if(get('q-text').textContent!==q.q||get('quiz-q-info').textContent!=='Question '+(i+1)+' of 76')errors++;
    const buttons=[...s.querySelectorAll('.opt-btn')];
    if(buttons.length!==q.opts.length)errors++;
    if(q.opts.length&&q.answer.correct.length){
@@ -380,7 +380,7 @@ test('Assessment practice all 86 questions: mixed formats, score isolation, time
   }
   return {valid,written,invalid,multi,errors,score:get('score-display').textContent,complete:get('q-text').textContent,storageUnchanged:before===JSON.stringify(Object.entries(localStorage).sort())};
  });
- expect(result).toEqual({valid:76,written:9,invalid:1,multi:5,errors:0,score:'100%',complete:'Practice complete!',storageUnchanged:true});
+ expect(result).toEqual({valid:76,written:0,invalid:0,multi:5,errors:0,score:'100%',complete:'Practice complete!',storageUnchanged:true});
  await page.locator('#assessment-practice .reset-btn').click();
  await page.locator('.modal-btn-confirm').click();
  const q=await page.evaluate(()=>BTAssessmentPractice.getQuestions()[0]);
@@ -750,7 +750,9 @@ test('Each timed mode sounds one tick per displayed second from 15 through 1',as
  await page.clock.install();
  await page.evaluate(()=>startPaper('paper1'));
  await page.clock.runFor(44000);expect(await page.evaluate(()=>tickCount)).toBe(0);
- await page.clock.runFor(15000);expect(await page.evaluate(()=>tickCount)).toBe(15);
+ await page.clock.runFor(1000);await expect(page.locator('#quiz .bt-timer-warning')).toBeVisible();
+ await page.clock.runFor(14000);await expect(page.locator('#quiz .bt-timer-warning')).toBeVisible();
+ expect(await page.evaluate(()=>tickCount)).toBe(15);
  await page.clock.runFor(2000);expect(await page.evaluate(()=>tickCount)).toBe(15);
  await page.evaluate(async()=>{showScreen('home');await BTAssessmentPractice.open();});
  await page.clock.runFor(45000);expect(await page.evaluate(()=>tickCount)).toBe(16);
@@ -787,7 +789,7 @@ test('Signed-in daily decks skip displayed questions and assessment choices queu
  expect(seen.event.points).toBe(10+seen.event.remaining);
  await page.reload();await page.evaluate(()=>BTAssessmentPractice.open());
  const deck=await page.evaluate(()=>BTAssessmentPractice.getQuestions().map(q=>q.q));
- expect(deck).toHaveLength(86-seen.visited.length);expect(deck.some(q=>seen.visited.includes(q))).toBe(false);
+ expect(deck).toHaveLength(76-seen.visited.length);expect(deck.some(q=>seen.visited.includes(q))).toBe(false);
 });
 
 test('Outlet review shows the player and route, preserves pending work on Back and returns after the last decision',async({page})=>{
@@ -835,10 +837,10 @@ test('Answer feedback crosses the original top-right border and its points toast
  await page.evaluate(()=>startPaper('paper1'));
  for(const width of [320,390,391,768,1280]){
   await page.setViewportSize({width,height:800});
-  for(const correct of [true,false]){
+  for(const correct of [true,false,null]){
    await page.evaluate(correct=>{
-    showExplanation(correct,false,{exp:'Read the explanation carefully. '.repeat(10),si:''});
-    awardForTest(correct?20:0,correct);
+    showExplanation(correct,correct===null,{exp:'Read the explanation carefully. '.repeat(10),si:''});
+    awardForTest(correct?20:0,correct,false,correct===null);
    },correct);
    const card=page.locator('#quiz .result-card');
    await card.evaluate(node=>Promise.all(node.getAnimations().map(a=>a.finished)));
@@ -854,4 +856,29 @@ test('Answer feedback crosses the original top-right border and its points toast
    await expect(toast).toHaveCSS('object-fit','contain');
   }
  }
+});
+
+test('Study lists all ten review-only questions with their original bilingual answers',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/index.html');
+ await page.evaluate(()=>{document.getElementById('bt-spark-root').hidden=true;openQuestions();});
+ const bg=await page.locator('#paper-select').evaluate(el=>getComputedStyle(el).backgroundImage);
+ expect(bg).toContain('chalk-food-v45.png');expect(bg).toContain('0.75');
+ await page.evaluate(()=>openStudy());
+ const link=page.getByRole('button',{name:'Questions and answers',exact:true});
+ await expect(link).toBeVisible();expect(await link.evaluate(el=>el===el.parentElement.lastElementChild)).toBe(true);
+ await link.click();
+ const rows=page.locator('.pa-study-qa details');
+ await expect(rows).toHaveCount(10);
+ const records=await page.evaluate(()=>BTAssessmentPractice.getStudyQuestions());
+ for(const si of [false,true]){
+  if(si)await page.locator('#study-app .translate-btn').click();
+  for(const [i,q] of records.entries()){
+   const row=rows.nth(i);await expect(row.locator('summary')).toHaveText(si?q.siQ:q.q);
+   await row.evaluate(el=>el.open=true);
+   expect(await row.locator('p').textContent()).toBe(si?q.answer.siSuggested:q.answer.suggested);
+   expect(await row.locator('li').allTextContents()).toEqual(si?q.siOpts:q.opts);
+  }
+ }
+ await page.getByRole('button',{name:'All lessons',exact:true}).click();
+ await link.click();await expect(page.locator('.pa-study-qa')).toHaveAttribute('lang','en');
 });

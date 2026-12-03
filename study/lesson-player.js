@@ -164,6 +164,43 @@
    current=null;const root=userSelection();if(!root)return;
    navBar(root);titleCard(root);metric(root);controls(root);
    listNode=make('div','pa-study-library');root.append(listNode);renderCards();
+   const review=make('button','pa-study-qa-link','Questions and answers');
+   review.type='button';review.onclick=studyQuestions;root.append(review);
+
+ }
+ async function studyQuestions(){
+   global.ArenaNav?.visit('study:questions-and-answers',studyQuestions);
+   const root=userSelection();navBar(root,'library');
+   const title=make('h1','pa-revision-title','Questions and answers');
+   const list=make('section','pa-study-qa');
+   list.append(make('p','pa-study-copy','Loading questions…'));root.append(title,list);
+   try{
+     const items=await global.BTAssessmentPractice.getStudyQuestions();
+     if(!list.isConnected)return;
+     function render(si){
+       title.textContent=si?'ප්‍රශ්න සහ පිළිතුරු':'Questions and answers';
+       const expanded=new Set([...list.querySelectorAll('details[open]')].map(el=>el.dataset.row));
+       list.replaceChildren();list.lang=si?'si':'en';
+       for(const item of items){
+         const detail=make('details');detail.dataset.row=String(item.row);detail.open=expanded.has(detail.dataset.row);
+         detail.append(make('summary','',si?item.siQ:item.q));
+         const choices=si?item.siOpts:item.opts;
+         if(choices.length){
+           const options=make('ol');options.type='A';
+           for(const choice of choices)options.append(make('li','',choice));
+           detail.append(options);
+         }
+         detail.append(make('p','',si?item.answer.siSuggested:item.answer.suggested));
+         if(item.answer.note){const note=make('small','',item.answer.note);note.lang='en';detail.append(note);}
+         list.append(detail);
+       }
+     }
+     const language=make('div','pa-study-language');language.append(languageButton(render));
+     list.before(language);render(false);
+   }catch{
+     list.replaceChildren(make('p','pa-study-copy','Could not load questions and answers.'));
+     const retry=make('button','pa-study-qa-link','Try again');retry.onclick=studyQuestions;list.append(retry);
+   }
  }
  const illustratedSteps={
  "t04": [

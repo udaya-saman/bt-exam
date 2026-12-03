@@ -12,10 +12,10 @@
   ];
   const TRANSLATIONS=[1,2,3,4].map(n=>'./assessments/si-part-'+n+'.json');
   const ANSWERS='./assessments/proposed-answers.json';
-  let bank=[],scope=null,attemptId;
+  let studyQuestions=[],bank=[],scope=null,attemptId;
   let questions=[],loaded=false,loading=null;
   let index=0,chosen=new Set(),finished=false,translated=false,complete=false,started=false;
-  let right=0,wrong=0,skipped=0,reviewed=0,remaining=60,deadline=0,interval=null,warned=false,outcome=null;
+  let right=0,wrong=0,skipped=0,remaining=60,deadline=0,interval=null,outcome=null;
   const normalize=s=>String(s||'').normalize('NFKC').toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
   const create=(tag,cls,text)=>{
     const el=document.createElement(tag);
@@ -38,7 +38,7 @@
   };
   const sameList=(a,b)=>a.length===b.length&&a.every((value,i)=>value===b[i]);
   async function load(){
-    if(loaded)return questions;
+    if(loaded)return bank;
     if(loading)return loading;
     loading=(async()=>{
       const [sourcePapers,parts,proposals]=await Promise.all([
@@ -76,8 +76,8 @@
         record.sources=[...(sourceGroups.get(record.topic)||new Set([record.source]))];
       }
       if(records.length!==86||proposals.excludedDuplicateRows.length!==11)throw Error('Expected 86 unique assessment practice questions');
-      bank=records;questions=records;loaded=true;
-      return records;
+      bank=records.filter(gradable);studyQuestions=records.filter(q=>!gradable(q));
+      questions=bank;loaded=true;return bank;
     })().catch(err=>{loading=null;throw err});
     return loading;
   }
@@ -99,23 +99,13 @@
     if(interval!==null){clearInterval(interval);interval=null;}
     screen()?.querySelector('.bt-timer-warning')?.remove();
   }
-  function warning(){
-    if(warned||finished||remaining>15||remaining<=0)return;
-    warned=true;
-    const chip=create('span','bt-timer-warning');
-    chip.setAttribute('aria-hidden','true');
-    const picture=create('img');picture.src='./images/mascot/pizza-timer.png';picture.alt='';
-    chip.append(picture,create('span','','15s LEFT'));
-    screen().querySelector('.timer-row').append(chip);
-    setTimeout(()=>chip.remove(),2300);
-  }
   function timerUI(){
     get('timer-val').textContent=Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0');
     const state=remaining>15?'ok':'crit';
     get('timer-val').className='timer-val '+state;
     get('timer-fill').className='timer-fill '+state;
     get('timer-fill').style.width=100*remaining/60+'%';
-    warning();
+    global.showTimeWarning(screen().querySelector('.timer-row'),remaining,finished);
   }
   function tick(){
     if(!active()){stopTimer();return;}
@@ -140,7 +130,6 @@
   function select(n){
     if(!checkTime())return;
     const q=current();
-    if(!gradable(q))return;
     if(q.answer.correct.length===1){chosen=new Set([n]);finish('answer');}
     else{
       if(chosen.has(n))chosen.delete(n);else chosen.add(n);
@@ -148,17 +137,17 @@
     }
   }
   function updateChoices(){
-    const q=current(),valid=gradable(q);
+    const q=current();
     get('opts').querySelectorAll('.opt-btn').forEach((el,i)=>{
       const n=i+1,selected=chosen.has(n);
       el.classList.toggle('aq-selected',!finished&&selected);
-      el.classList.toggle('correct',finished&&valid&&q.answer.correct.includes(n));
-      el.classList.toggle('wrong',finished&&valid&&selected&&!q.answer.correct.includes(n));
-      el.disabled=finished||!valid;
+      el.classList.toggle('correct',finished&&q.answer.correct.includes(n));
+      el.classList.toggle('wrong',finished&&selected&&!q.answer.correct.includes(n));
+      el.disabled=finished;
       el.setAttribute('aria-pressed',String(selected));
     });
     const action=get('opts').querySelector('.aq-action');
-    if(action){action.hidden=finished;action.disabled=valid&&!chosen.size;}
+    if(action){action.hidden=finished;action.disabled=!chosen.size;}
   }
   function updateLanguage(){
     const q=current();if(!q||complete)return;
@@ -174,9 +163,9 @@
     btn.textContent=translated?'English':'සිංහල';
     btn.setAttribute('aria-pressed',String(translated));
     const action=get('opts').querySelector('.aq-action');
-    if(action)action.textContent=gradable(q)?(translated?'පිළිතුරු පරීක්ෂා කරන්න':'Check selected answers'):(translated?'යෝජිත පිළිතුර බලන්න':'Show suggested answer');
+    if(action)action.textContent=translated?'පිළිතුරු පරීක්ෂා කරන්න':'Check selected answers';
     const instruction=get('opts').querySelector('.aq-instruction');
-    if(instruction)instruction.textContent=gradable(q)?(translated?'නිවැරදි පිළිතුරු සියල්ල තෝරන්න.':'Select all correct answers.'):(q.opts.length?(translated?'වලංගු පිළිතුරු විකල්පයක් නොමැත.':'No valid answer choice is available.'):(translated?'පිළිතුර සිතා යෝජිත පිළිතුර සමඟ සසඳන්න.':'Think of your answer, then reveal the suggested response.'));
+    if(instruction)instruction.textContent=translated?'නිවැරදි පිළිතුරු සියල්ල තෝරන්න.':'Select all correct answers.';
   }
   function feedback(q){
     const timed=outcome==='timeout',correct=outcome==='correct',incorrect=outcome==='wrong';
@@ -200,27 +189,25 @@
   function finish(reason){
     if(finished||complete||!current())return;
     const q=current();finished=true;stopTimer();
-    if(gradable(q)){
-      if(reason==='timeout'){skipped++;outcome='timeout';}
-      else{
-        const correct=sameList([...chosen].sort((a,b)=>a-b),[...q.answer.correct].sort((a,b)=>a-b));
-        if(correct)right++;else wrong++;
-        outcome=correct?'correct':'wrong';
-      }
-    }else{reviewed++;outcome=reason==='timeout'?'timeout':'review';}
-    if(gradable(q)&&scope?.split('/')[0]===currentScope().split('/')[0]){
+    if(reason==='timeout'){skipped++;outcome='timeout';}
+    else{
+      const correct=sameList([...chosen].sort((a,b)=>a-b),[...q.answer.correct].sort((a,b)=>a-b));
+      if(correct)right++;else wrong++;
+      outcome=correct?'correct':'wrong';
+    }
+    if(scope?.split('/')[0]===currentScope().split('/')[0]){
       const mask=[...chosen].reduce((value,n)=>value|(1<<q.order[n-1]),0);
       global.BTExamBridge?.onAnswer?.({paperId:'assessment',originalQuestionIndex:q.row-1,selectedOriginalIndex:reason==='timeout'?-1:mask,remainingSeconds:remaining,correct:outcome==='correct',attemptId});
     }
     updateScore();updateChoices();feedback(q);
-    if(gradable(q))global.playFeedback?.(outcome==='correct');
+    global.playFeedback?.(outcome==='correct');
   }
   function render(){
     stopTimer();
     while(current()&&global.BTExamBridge?.alreadyShown?.('assessment',current().row-1))questions.splice(index,1);
     const q=current();if(!q){showComplete();return;}
     global.BTExamBridge?.present?.('assessment',q.row-1);
-    chosen=new Set();finished=false;translated=false;outcome=null;warned=false;remaining=60;
+    chosen=new Set();finished=false;translated=false;outcome=null;remaining=60;
     get('quiz-paper-label').textContent='Assessment Practice';
     get('quiz-q-info').textContent='Question '+(index+1)+' of '+questions.length;
     get('q-badge').textContent='Q'+(index+1)+' · Assessment Practice';
@@ -230,14 +217,14 @@
     get('next-btn').textContent='Next question →';
     get('result-area').replaceChildren();
     const opts=get('opts');opts.replaceChildren();
-    if(!gradable(q)||q.answer.correct.length>1)opts.append(create('p','aq-instruction'));
+    if(q.answer.correct.length>1)opts.append(create('p','aq-instruction'));
     q.opts.forEach((value,i)=>{
       const btn=button('',()=>select(i+1),'opt-btn');
       btn.append(create('span','opt-letter',choiceLabel(i)),create('span','opt-text',value));
       opts.append(btn);
     });
-    if(!gradable(q)||q.answer.correct.length>1){
-      const action=button('',()=>{if(checkTime()&&(!gradable(q)||chosen.size))finish(gradable(q)?'answer':'review');},'next-btn show aq-action');
+    if(q.answer.correct.length>1){
+      const action=button('',()=>{if(checkTime()&&chosen.size)finish('answer');},'next-btn show aq-action');
       opts.append(action);
     }
     updateLanguage();updateChoices();updateScore();
@@ -254,8 +241,7 @@
     get('next-btn').classList.remove('show');get('opts').replaceChildren();
     const card=create('div','result-card correct-card');
     card.append(create('div','rc-title correct-t','Practice score: '+score()+'%'),
-      create('div','rc-eng',right+' correct · '+wrong+' incorrect · '+skipped+' timed out · '+reviewed+' ungraded review questions'),
-      create('div','rc-si','Written questions and questions without a valid choice are for review.'));
+      create('div','rc-eng',right+' correct · '+wrong+' incorrect · '+skipped+' timed out'));
     get('result-area').replaceChildren(card);updateScore();
     document.getElementById('assessment-practice-root').scrollTop=0;
   }
@@ -267,7 +253,7 @@
       return {...q,order,opts:order.map(i=>q.opts[i]),siOpts:order.map(i=>q.siOpts[i]),
         answer:{...q.answer,correct:order.flatMap((original,i)=>q.answer.correct?.includes(original+1)?[i+1]:[])}};
     });
-    stopTimer();index=0;right=wrong=skipped=reviewed=0;complete=false;started=true;
+    stopTimer();index=0;right=wrong=skipped=0;complete=false;started=true;
     render();
   }
   function next(){
@@ -311,7 +297,7 @@
       console.warn('Assessment practice:',error);
     }
   }
-  global.BTAssessmentPractice={open,load,scoringKey:index=>{
+  global.BTAssessmentPractice={open,load,getStudyQuestions:async()=>{await load();return studyQuestions.slice();},scoringKey:index=>{
     const q=bank.find(item=>item.row===index+1);return q&&gradable(q)?{opts:q.opts,ans:q.answer.correct.reduce((mask,n)=>mask|(1<<(n-1)),0)}:null;
   },getQuestions:()=>questions.slice(),translate,home,reset,next,onScreenChange};
 })(window);

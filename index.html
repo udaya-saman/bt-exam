@@ -273,14 +273,14 @@ button { outline: none; border: none; font-family: inherit; }
 ::-webkit-scrollbar { width: 4px; }
 ::-webkit-scrollbar-thumb { background: rgba(11, 113, 180, 0.3); border-radius: 4px; }
 </style>
-<link rel="stylesheet" href="./css/pizza-game.css">
+<link rel="stylesheet" href="./css/pizza-game.css?v=4.7.36">
 <link rel="stylesheet" href="./css/pizza-v34.css">
 <link rel="stylesheet" href="./css/pizza-v36.css">
 <link rel="stylesheet" href="./css/pizza-reference.css?v=3.9">
 <link rel="stylesheet" href="./css/pizza-arena-v40.css?v=4.0.1">
 <link rel="stylesheet" href="./css/player-card-v42.css?v=4.2.0">
 <link rel="stylesheet" href="./study/lesson-player.css?v=4.7.31">
-<link rel="stylesheet" href="./css/arena-polish-v43.css?v=4.7.35">
+<link rel="stylesheet" href="./css/arena-polish-v43.css?v=4.7.36">
 <link rel="stylesheet" href="./css/assessment-practice.css?v=4.7.10">
 <link rel="stylesheet" href="./css/questions-v477.css?v=4.7.30">
 <link rel="stylesheet" href="./css/press-feedback-v477.css?v=4.7.16">
@@ -437,11 +437,11 @@ button { outline: none; border: none; font-family: inherit; }
             <span class="questions-paper-difficulty"><span class="questions-difficulty-dot" aria-hidden="true"></span>Expert</span>
           </span>
         </button>
-        <button type="button" class="paper-card questions-paper questions-assessment-paper" data-paper="assessment-practice" onclick="window.BTAssessmentPractice?.open()" aria-label="Open assessment practice, 86 questions in English and Sinhala">
+        <button type="button" class="paper-card questions-paper questions-assessment-paper" data-paper="assessment-practice" onclick="window.BTAssessmentPractice?.open()" aria-label="Open assessment practice, 76 questions in English and Sinhala">
           <span class="questions-paper-content">
             <span class="questions-paper-kind">2025–2026 · BILINGUAL PRACTICE</span>
             <strong class="pc-title">Assessment Practice</strong>
-            <span class="pc-desc">Multiple choice and written answers, with Sinhala translations and suggested solutions.</span>
+            <span class="pc-desc">Single- and multiple-answer questions with Sinhala translations.</span>
           </span>
           <span class="questions-paper-footer">
             <span class="questions-paper-difficulty"><span class="questions-difficulty-dot" aria-hidden="true"></span>Mixed formats</span>
@@ -1310,7 +1310,6 @@ let timerInterval = null;
 let timeLeft = 60;
 let btQuestionStartedAt = Date.now();
 let btResumeRemaining = null;
-let btTimerWarned = false;
 let isTranslated = false;
 let _trShuffled = [];
 
@@ -1332,7 +1331,7 @@ function updateSoundButton(){
 function toggleSound() {
   soundEnabled = !soundEnabled;
   localStorage.setItem('bt_sound', soundEnabled);
-  document.getElementById('sound-toggle').textContent = soundEnabled ? '🔊 Sound On' : '🔇 Sound Off';
+  updateSoundButton();
   initAudio();
 }
 
@@ -1347,13 +1346,15 @@ function initAudio() {
 function playCountdownTick(previous,remaining){
   if(remaining===previous||remaining<1||remaining>15||document.hidden||!soundEnabled||audioCtx?.state!=='running')return;
   const now=audioCtx.currentTime,click=audioCtx.createOscillator(),volume=audioCtx.createGain();
-  click.type='triangle';click.frequency.setValueAtTime(1750,now);
-  click.frequency.exponentialRampToValueAtTime(680,now+.032);
-  volume.gain.setValueAtTime(.001,now);volume.gain.exponentialRampToValueAtTime(.12,now+.003);
-  volume.gain.exponentialRampToValueAtTime(.001,now+.038);
+  // A slightly higher, longer tick distinguishes the final five seconds.
+  const urgent=remaining<=5,duration=urgent ? 0.10 : 0.07;
+  click.type='triangle';click.frequency.setValueAtTime(urgent?2100:1500,now);
+  click.frequency.exponentialRampToValueAtTime(urgent?960:650,now+duration*.75);
+  volume.gain.setValueAtTime(.001,now);volume.gain.exponentialRampToValueAtTime(.20,now+.004);
+  volume.gain.exponentialRampToValueAtTime(.001,now+duration);
   click.connect(volume);volume.connect(audioCtx.destination);
   click.onended=()=>{click.disconnect();volume.disconnect();};
-  click.start(now);click.stop(now+.04);
+  click.start(now);click.stop(now+duration+.005);
 }
 function playArenaWin() {
   if (!soundEnabled || !(window.AudioContext || window.webkitAudioContext)) return;
@@ -1432,6 +1433,7 @@ function checkSavedSession() {
 }
 
 function resumeSavedSession() {
+  initAudio();
   const saved = localStorage.getItem(window.BTExamBridge?.storageKey?.() || 'bt_exam_state');
   if (saved) {
     try {
@@ -1531,7 +1533,6 @@ function renderQuestion() {
   saveProgress();
   
   answered = false;
-  btTimerWarned = false;
   document.querySelector('#quiz .bt-timer-warning')?.remove();
   isTranslated = false;
   document.getElementById('quiz').lang='en';
@@ -1719,23 +1720,15 @@ function clearTimer() {
   document.querySelector('#quiz .bt-timer-warning')?.remove();
 }
 
-function showTimeWarning() {
-  if (btTimerWarned || answered || timeLeft <= 0 || timeLeft > 15) return;
-  btTimerWarned = true;
-  const holder = document.querySelector('#quiz .timer-row');
-  if (!holder) return;
-  const chip = document.createElement('span');
-  chip.className = 'bt-timer-warning';
-  chip.setAttribute('aria-hidden', 'true');
-  const picture = document.createElement('img');
-  picture.src = './images/mascot/pizza-timer.png';
-  picture.alt = '';
-  picture.decoding = 'async';
-  const label = document.createElement('span');
-  label.textContent = '15s LEFT';
-  chip.append(picture, label);
-  holder.append(chip);
-  setTimeout(() => chip.remove(), 2300);
+function showTimeWarning(row, seconds, finished) {
+  const current = row.querySelector('.bt-timer-warning');
+  if (finished || seconds < 1 || seconds > 15) { current?.remove(); return; }
+  if (current) return;
+  const mascot = document.createElement('img');
+  mascot.className = 'bt-timer-warning';
+  mascot.src = './images/mascot/pizza-timer.png';
+  mascot.alt = '';
+  row.append(mascot);
 }
 
 function updateTimerUI() {
@@ -1748,7 +1741,7 @@ function updateTimerUI() {
   fill.style.width = pct + '%';
   
   const tv = document.getElementById('timer-val');
-  showTimeWarning();
+  showTimeWarning(document.querySelector('#quiz .timer-row'),timeLeft,answered);
   if(timeLeft > 15) { tv.className = 'timer-val ok'; fill.className = 'timer-fill ok'; }
   else { tv.className = 'timer-val crit'; fill.className = 'timer-fill crit'; }
 }
@@ -1894,8 +1887,8 @@ function confirmModal() {
 <script type="module" src="./js/bt-spark.js" onerror="showStartupRetry()"></script>
 <script defer src="./js/pizza-reference.js?v=4.7.18"></script>
 <script defer src="./study/lesson-art.js?v=4.7.17"></script>
-<script defer src="./study/lesson-player.js?v=4.7.35"></script>
-<script defer src="./js/assessment-practice.js?v=4.7.32"></script>
+<script defer src="./study/lesson-player.js?v=4.7.36"></script>
+<script defer src="./js/assessment-practice.js?v=4.7.36"></script>
 <script defer src="./js/press-feedback-v477.js?v=4.7.7"></script>
 </body>
 </html>
