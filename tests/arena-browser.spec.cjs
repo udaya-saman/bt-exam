@@ -869,7 +869,19 @@ test('The final Questions card lists all ten review-only questions with their or
  const link=page.getByRole('button',{name:'Questions and answers',exact:true});
  await expect(link).toBeVisible();expect(await link.evaluate(el=>el===el.parentElement.lastElementChild)).toBe(true);
  await expect(link).toHaveCSS('border-left-color','rgb(22, 132, 71)');
+ await expect(link.locator('.pc-title')).toHaveCSS('color','rgb(32, 53, 43)');
+ await expect(link.locator('.pc-desc')).toHaveCSS('color','rgb(68, 84, 75)');
  await link.click();
+ for(const id of ['questions-answers','quiz','assessment-practice','review']){
+  const background=await page.locator('#'+id).evaluate(el=>getComputedStyle(el).backgroundImage);
+  expect(background).toContain('36, 39, 39, 0.85');expect(background).toContain('chalk-food-v45.png');
+ }
+ for(const scheme of ['dark','light']){
+  await page.emulateMedia({colorScheme:scheme});
+  await expect(page.locator('#q-text')).toHaveCSS('color','rgb(255, 253, 250)');
+  await expect(page.locator('#aq-q-text')).toHaveCSS('background-color','rgb(38, 41, 41)');
+  await expect(page.locator('#qa-reader-content details').first()).toHaveCSS('background-color','rgb(255, 253, 250)');
+ }
  const rows=page.locator('.pa-study-qa details');
  await expect(rows).toHaveCount(10);
  const records=await page.evaluate(()=>BTAssessmentPractice.getStudyQuestions());

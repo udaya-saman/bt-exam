@@ -2,7 +2,7 @@
 (async()=>{
 'use strict';
 const config=window.BT_FIREBASE_CONFIG,VERSION='13.2.0';
-const APP_VERSION='4.7.37-arena';let latestUpdate=null;
+const APP_VERSION='4.7.38-arena';let latestUpdate=null;
 const OUTLETS=['Akuressa','Aluthgama','Ambalangoda','Embilipitiya','Galle','Karapitiya','Matara','Matara 02','Megalle','Monaragala','Tangalle','Unawatuna','Welipenna A','Welipenna B','Other'];
 const RESERVED=new Set(['indika','udaya']);
 const rankEligible=p=>p&&p.outlet!=='Other'&&!RESERVED.has(String(p.username||p.name||'').toLowerCase())&&!p.isAdmin;
@@ -405,6 +405,7 @@ async function syncPass(uid){
        try{await F.getDocFromServer(F.doc(db,'syncChecks','arena-v4717'));accuracySupported=true;}
        catch(err){if(syncErrorType(err)!=='permission')throw err;accuracySupported=false;}
      }
+     await prepareChampionships();
      outcome=await F.runTransaction(db,async tx=>{
      if(user?.uid!==uid)throw Error('ACCOUNT_CHANGED');
      const pr=F.doc(db,'publicRanks',uid),ad=F.doc(db,'admins',uid);
@@ -445,12 +446,14 @@ async function syncPass(uid){
          const base=previous?.[key]||{answered:0,correct:0};
          return {...previous,[key]:{answered:base.answered+1,correct:base.correct+(e.points>0?1:0)}};
        };
-       tx.set(rankRef,{...(accuracySupported?{...(p.scoreResetAt?{scoreResetAt:p.scoreResetAt}:{}),outletAccuracy:accuracyMap(b.outletAccuracy,e.outlet),weeklyAccuracy:accuracyMap(b.weeklyAccuracy,wk)}:{}),uid,name:p.username,outlet:p.outlet,avatar:p.avatar||'',lastEventId:e.id,totalPoints:Number(b.totalPoints||0)+e.points,
+       const updated={...(accuracySupported?{...(p.scoreResetAt?{scoreResetAt:p.scoreResetAt}:{}),outletAccuracy:accuracyMap(b.outletAccuracy,e.outlet),weeklyAccuracy:accuracyMap(b.weeklyAccuracy,wk)}:{}),uid,name:p.username,outlet:p.outlet,avatar:p.avatar||'',lastEventId:e.id,totalPoints:Number(b.totalPoints||0)+e.points,
         correctAnswers:Number(b.correctAnswers||0)+(e.points>0?1:0),dailyActivity:change(b.dailyActivity,e.activityDay||day(new Date(e.earnedAt)),1),
         weeklyPoints:change(b.weeklyPoints,e.weekKey,e.points),monthlyPoints:change(b.monthlyPoints,e.monthKey,e.points),
         outletPoints:change(b.outletPoints,e.outlet,outletCredit),outletWeeklyPoints:change(b.outletWeeklyPoints,wk,outletCredit),
         outletMonthlyPoints:change(b.outletMonthlyPoints,mk,outletCredit),outletAnswers:change(b.outletAnswers,e.outlet,1),
-        outletWeeklyAnswers:change(b.outletWeeklyAnswers,wk,1),outletMonthlyAnswers:change(b.outletMonthlyAnswers,mk,1),updatedAt:F.serverTimestamp()});
+        outletWeeklyAnswers:change(b.outletWeeklyAnswers,wk,1),outletMonthlyAnswers:change(b.outletMonthlyAnswers,mk,1),updatedAt:F.serverTimestamp()};
+       tx.set(rankRef,updated);
+       if(!archived)championshipEntry(tx,uid,liveRank.data(),updated);
      }
      return {ordinal:Number(p.totalAnswers||0)+1,reset:p.scoreResetAt?.toMillis?.()||0};
     });
@@ -757,11 +760,126 @@ function outletDetails(name){
 // Launch of the three streak medals in 4.7.28, in the game's Colombo time zone.
 const STREAK_LAUNCH=window.BTRewards.streakLaunch;
 let streakEvents=[],streakFromCache=true,confirmedRun=null,refreshCachedRun=null,refreshRewards=null;
+// Public score history contains standings only. An entry shares the transaction
+// that changes a rank, including eligibility changes, resets and deletions.
+let championshipStart=0, championshipClockOffset=0, championshipSetup=null, championshipRetryAt=0;
+async function prepareChampionships(){
+ if(championshipStart)return true;
+ if(Date.now()<championshipRetryAt)return false;
+ if(championshipSetup)return championshipSetup;
+ championshipSetup=(async()=>{
+  const ref=F.doc(db,'championship','seasonHistory');
+  try{
+   await F.runTransaction(db,async tx=>{
+    if(!(await tx.get(ref)).exists())tx.set(ref,{at:F.serverTimestamp()});
+   });
+   championshipStart=(await F.getDocFromServer(ref)).data().at.toMillis();
+   return true;
+  }catch(err){
+   if(err.code==='permission-denied'){championshipRetryAt=Date.now()+30000;return false;} // Previous rules.
+   throw err;
+  }finally{championshipSetup=null;}
+ })();
+ return championshipSetup;
+}
+async function hideAdminRank(uid){
+ await prepareChampionships();
+ await F.runTransaction(db,async tx=>{
+  const ref=F.doc(db,'publicRanks',uid),rank=await tx.get(ref);
+  if(rank.exists()){championshipEntry(tx,uid,rank.data(),null);tx.delete(ref);}
+ });
+}
+function championshipEntry(tx,uid,before,after){
+ if(!championshipStart)return;
+ const clock=new Date(Date.now()+championshipClockOffset);
+ const opening=week(new Date(championshipStart)),current=week(clock);
+ const projection=p=>p?{total:Number(p.totalPoints||0),opening:Number(p.weeklyPoints?.[opening]||0),weekly:Number(p.weeklyPoints?.[current]||0)}:null;
+ const previous=projection(before),next=projection(after);
+ if(JSON.stringify(previous)===JSON.stringify(next))return;
+ const id=rand(),at=F.serverTimestamp();
+ tx.set(F.doc(db,'championDays',uid+'_'+day(clock)),{uid,at,last:id,events:{[id]:{at,previous,next}}},{merge:true});
+}
+function historyValue(value){
+ if('mapValue' in value)return Object.fromEntries(Object.entries(value.mapValue.fields||{}).map(([k,v])=>[k,historyValue(v)]));
+ if('integerValue' in value)return Number(value.integerValue);
+ if('timestampValue' in value){
+  const iso=value.timestampValue,frac=(iso.split('.')[1]||'').replace(/Z$/,'');
+  return Date.parse(iso)+Number('0.'+(frac.slice(3)||'0'));
+ }
+ if('nullValue' in value)return null;
+ return value.stringValue;
+}
+// Read both collections at the same server timestamp. After the first read only
+// day documents changed since the previous checkpoint need to be downloaded.
+function startChampionshipFeed(uid,onChange){
+ let stopped=false,busy=false,pending=false,timer=null,lastRead=null,baseline=null,delay=60000;
+ const days=new Map();
+ const root='projects/'+config.projectId+'/databases/(default)/documents';
+ async function refresh(){
+  if(stopped||!navigator.onLine)return;
+  if(busy){pending=true;return;}
+  busy=true;
+  try{
+   if(!await prepareChampionships())return;
+   const token=await user.getIdToken();
+   async function post(method,body){
+    const response=await fetch('https://firestore.googleapis.com/v1/'+root+':'+method,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(!response.ok)throw Error('Championship standings HTTP '+response.status);
+    return response.json();
+   }
+   const [clock]=await post('batchGet',{documents:[root+'/championship/seasonHistory']});
+   const readTime=clock.readTime,now=Date.parse(readTime);
+   async function rows(collection,where,fields){
+    const structuredQuery={from:[{collectionId:collection}]};
+    if(where)structuredQuery.where=where;
+    if(fields)structuredQuery.select={fields:fields.map(fieldPath=>({fieldPath}))};
+    return (await post('runQuery',{structuredQuery,readTime})).filter(r=>r.document).map(r=>historyValue({mapValue:r.document}));
+   }
+   const changed=lastRead?{fieldFilter:{field:{fieldPath:'at'},op:'GREATER_THAN',value:{timestampValue:lastRead}}}:null;
+   const [updates,ranks]=await Promise.all([rows('championDays',changed),baseline?null:rows('publicRanks',null,['uid','name','outlet','totalPoints','weeklyPoints'])]);
+   if(stopped||user?.uid!==uid)return;
+   championshipClockOffset=now-Date.now();
+   if(!baseline)baseline=new Map(ranks.filter(rankEligible).map(p=>[p.uid,p]));
+   for(const row of updates)days.set(row.uid+'_'+day(new Date(row.at)),row);
+   const events=[];
+   for(const row of days.values())for(const e of Object.values(row.events))events.push({...e,uid:row.uid});
+   events.sort((a,b)=>a.at-b.at);
+   const seed=new Map(baseline),seen=new Set(),opening=week(new Date(championshipStart));
+   for(const e of events){
+    if(!seen.has(e.uid)){
+     if(e.previous)seed.set(e.uid,{totalPoints:e.previous.total,weeklyPoints:{[opening]:e.previous.opening}});
+     else seed.delete(e.uid);
+     seen.add(e.uid);
+    }
+    if(e.next)e.next={totalPoints:e.next.total,weeklyPoints:{[week(new Date(e.at))]:e.next.weekly}};
+   }
+   championshipProof={uid,reset:profile?.scoreResetAt?.toMillis?.()||0,...window.BTRewards.championshipRecord(uid,seed,events,championshipStart,now,profile?.scoreResetAt?.toMillis?.()||0)};
+   lastRead=readTime;
+   delay=Math.max(1000,Math.min(7*86400000,championshipProof.nextCheck-now+1000));
+   onChange();
+  }catch(err){if(!stopped)console.info('Championship history unavailable:',err.code||err.message);}
+  finally{
+   busy=false;
+   if(!stopped){
+    clearTimeout(timer);
+    timer=setTimeout(refresh,pending?500:delay);
+    pending=false;
+   }
+  }
+ }
+ function wake(){if(!document.hidden)refresh();}
+ wakeChampionshipFeed=()=>{clearTimeout(timer);timer=setTimeout(wake,1500);};
+ document.addEventListener('visibilitychange',wake);window.addEventListener('online',refresh);
+ refresh();
+ return ()=>{stopped=true;wakeChampionshipFeed=null;clearTimeout(timer);document.removeEventListener('visibilitychange',wake);window.removeEventListener('online',refresh);};
+}
+let championshipProof=null,wakeChampionshipFeed=null;
+
 function rewardProfile(p){
  const reset=p.scoreResetAt?.toMillis?.()||0;
  const observed=confirmedRun?.uid===p.uid&&confirmedRun.reset===reset?confirmedRun.best:0;
  const local=streakFromCache?window.BTRewards.deviceRun(localStorage,p.uid,reset).best||0:0;
- return {...p,bestCorrectRun:Math.max(local,observed)};
+ return {...p,...(championshipProof?.uid===p.uid && championshipProof.reset===reset?championshipProof:{}),bestCorrectRun:Math.max(local,observed)};
 }
 function updateCorrectRun(){
  if(!profile||!window.BTRewards)return;
@@ -782,6 +900,7 @@ function startInbox(uid){
  stopInbox();inbox=window.ArenaInbox.open(uid,localStorage);
  inbox.version(APP_VERSION,latestUpdate);paintInbox();
  const owner=inbox;
+ feedStops.push(startChampionshipFeed(uid,()=>{if(owner===inbox){celebrateAchievements(profile);refreshRewards?.();}}));
  function subscribe(query,read){
   feedStops.push(F.onSnapshot(query,snapshot=>{
    if(owner!==inbox||snapshot.metadata?.hasPendingWrites)return;
@@ -877,7 +996,7 @@ function listen(){
  unsubscribe=F.onSnapshot(F.collection(db,'publicRanks'),{includeMetadataChanges:true},snap=>{
   if(user?.uid!==uid)return;
   users=snap.docs.map(d=>d.data()).filter(rankEligible);
-  if(!snap.metadata?.fromCache&&!snap.metadata?.hasPendingWrites){rankSnapshotReady=true;window.ArenaRankHistory?.observe(ranked('alltime'));rememberOwnRank();const leader=ranked('weekly',true).find(x=>x.people>=2);celebrateAchievements(profile,!!(rankEligible({...profile,isAdmin:admins})&&leader?.name===profile?.outlet));observeStandings();}
+  if(!snap.metadata?.fromCache&&!snap.metadata?.hasPendingWrites){rankSnapshotReady=true;wakeChampionshipFeed?.();window.ArenaRankHistory?.observe(ranked('alltime'));rememberOwnRank();const leader=ranked('weekly',true).find(x=>x.people>=2);celebrateAchievements(profile,!!(rankEligible({...profile,isAdmin:admins})&&leader?.name===profile?.outlet));observeStandings();}
   else if(snap.metadata?.fromCache&&!snap.metadata.hasPendingWrites)rankGap=true;
   if(boardOpen&&!root.hidden)board(true);
   if(root.hidden&&!$('#quiz')?.classList.contains('active')&&!$('#assessment-practice')?.classList.contains('active'))monthly();
@@ -980,6 +1099,8 @@ async function profilePanel(){
        const suffix=['master-scorer','rising-star','legend','first-slice'].includes(item.id)?' pts':['sharp-mind','super-student','centurion','scholar','precision'].includes(item.id)?' correct':['weekly-50','weekly-elite'].includes(item.id)?' weekly pts':['outlet-drive','outlet-elite'].includes(item.id)?' answers':'';
        requirement.textContent=Math.max(0,Number(item.current)||0).toLocaleString()+' / '+item.target.toLocaleString()+suffix;
        if(item.id.startsWith('correct-streak-'))requirement.textContent=Math.min(item.current,item.target)+' / '+item.target+' answers';
+       if(['season-champion','five-time-champion'].includes(item.id))requirement.textContent=Math.min(item.current,item.target)+' / '+item.target+' weekly titles';
+       if(item.id==='daylong-reign')requirement.textContent='Hold all-time first for more than 24 hours';
        const track=document.createElement('div');track.className='arena-reward-track';
        const progress=document.createElement('span');progress.style.width=item.percent+'%';track.append(progress);
        tile.append(icon,name,requirement,track);grid.append(tile);
@@ -1086,7 +1207,7 @@ async function accountSettings(){
   save.disabled=true;save.textContent='Saving…';msg.textContent='Saving your changes…';msg.classList.remove('is-success');
   try{
    const result=await window.BTProfileSave.save({
-     F,A,db,user,profile,admins,reserved:RESERVED,name,avatar:pendingAvatar,
+     F,A,db,user,profile,admins,reserved:RESERVED,name,avatar:pendingAvatar,prepareChampionships,championshipEntry,
      changePassword,currentPassword:oldpass.value,newPassword:newpass.value
    });
    if(result.detailsSaved)profile=result.profile;
@@ -1306,6 +1427,7 @@ async function transferOutlet(tx,uid,from,to,zero){
   if(saved&&!role.data()?.enabled&&!RESERVED.has(norm(player.username))&&
      (saved.scoreResetAt?.toMillis()||0)===(player.scoreResetAt?.toMillis()||0))restore=saved;
  }
+ if(restore || (rank.exists()&&to==='Other'))await prepareChampionships();
  const assignment={outlet:to,outletSince:F.serverTimestamp(),outletHistory:history,updatedAt:F.serverTimestamp()};
  if(zero){
   Object.assign(assignment,outletPointReset(player,from));
@@ -1313,11 +1435,13 @@ async function transferOutlet(tx,uid,from,to,zero){
  }
  tx.update(accountRef,assignment);
  if(from==='Other'){
+  if(restore)championshipEntry(tx,uid,null,restore);
   if(restore)tx.set(rankRef,{...restore,name:player.username,avatar:player.avatar||'',outlet:to,updatedAt:F.serverTimestamp()});
   tx.delete(archiveRef);
  }else if(rank.exists()){
   const balances=zero?outletPointReset(rank.data(),from):{};
   if(to==='Other'){
+   championshipEntry(tx,uid,rank.data(),null);
    tx.set(archiveRef,{...rank.data(),...balances});
    tx.delete(rankRef);
   }else tx.update(rankRef,{outlet:to,...balances});
@@ -1353,10 +1477,13 @@ async function resetScores(person){
  if(!admins||!confirm('Reset all points, answers, accuracy, achievements and ranking history for '+person.username+'? This cannot be undone.'))return;
  try{
    const uid=person.uid;
-   const batch=F.writeBatch(db);
+   await prepareChampionships();
+   await F.runTransaction(db,async batch=>{
+   const old=await batch.get(F.doc(db,'publicRanks',uid));
+   championshipEntry(batch,uid,old.data(),null);
    batch.update(F.doc(db,'users',uid),{totalPoints:0,totalAnswers:0,correctAnswers:0,lastEventId:'',dailyActivity:{},rapidCorrectStreak:0,reviewSuggested:false,weeklyPoints:{},monthlyPoints:{},outletPoints:{},outletWeeklyPoints:{},outletMonthlyPoints:{},outletAnswers:{},outletWeeklyAnswers:{},outletMonthlyAnswers:{},scoreResetAt:F.serverTimestamp(),updatedAt:F.serverTimestamp()});
    batch.delete(F.doc(db,'publicRanks',uid));batch.delete(F.doc(db,'rankHistory',uid));batch.delete(F.doc(db,'outletRankArchives',uid));
-   await batch.commit();note('Scores reset for '+person.username+'.');manageUsers();
+   });note('Scores reset for '+person.username+'.');manageUsers();
  }catch(e){note(errorMessage(e));}
 }
 async function confirmUserRemoval(person){
@@ -1380,6 +1507,7 @@ async function confirmUserRemoval(person){
    const credential=A.EmailAuthProvider.credential(user.email,password.value);
    await A.reauthenticateWithCredential(user,credential);
    const publish=await membershipAvailable(db);
+   await prepareChampionships();
    await F.runTransaction(db,async tx=>{
     const personRef=F.doc(db,'users',person.uid),rankRef=F.doc(db,'publicRanks',person.uid),
       regRef=F.doc(db,'usernames',norm(person.username)),blockRef=F.doc(db,'accountBlocks',person.uid),
@@ -1392,6 +1520,7 @@ async function confirmUserRemoval(person){
     if(!registry.exists()||registry.data().uid!==person.uid)throw Error('Username registry mismatch. Nothing was removed.');
     tx.set(blockRef,{uid:person.uid,username:account.data().username,blockedBy:user.uid,blockedAt:F.serverTimestamp(),reason:'admin_removed'});
     if(publish)writeMembership(tx,db,person.uid,'removed',account.data().username);
+    championshipEntry(tx,person.uid,rank.data(),null);
     tx.delete(personRef);tx.delete(regRef);if(rank.exists())tx.delete(rankRef);tx.delete(F.doc(db,'outletRankArchives',person.uid));
    });
    box.replaceChildren();
@@ -1490,7 +1619,7 @@ async function session(u){
   profile={...snap.data(),uid:u.uid};rememberUsername(profile.username);
   const adminDocument=await readSessionDoc(F.doc(db,'admins',u.uid),true);
   admins=!!(adminDocument?.exists()&&adminDocument.data().enabled===true);
-  if(admins)F.deleteDoc(F.doc(db,'publicRanks',u.uid)).catch(err=>console.warn('Could not hide previous public ranking:',err.code||err));
+  if(admins)hideAdminRank(u.uid).catch(err=>console.warn('Could not hide previous public ranking:',err.code||err));
   try{active=JSON.parse(localStorage.getItem(akey())||'null')}catch(_){active=null}
   if(unsubscribeProfile)unsubscribeProfile();unsubscribeProfile=F.onSnapshot(F.doc(db,'users',u.uid),d=>{if(d.exists()&&auth?.currentUser?.uid===u.uid){const resetChanged=(profile?.scoreResetAt?.toMillis?.()||0)!==(d.data().scoreResetAt?.toMillis?.()||0);profile={...d.data(),uid:u.uid};updateCorrectRun();refreshCachedRun?.();if(resetChanged&&!root.hidden&&root.classList.contains('arena-profile-mode'))profilePanel();rememberUsername(profile.username);if(!d.metadata?.hasPendingWrites&&!d.metadata?.fromCache)celebrateAchievements(profile);}});
   startInbox(u.uid);close();celebrateAchievements(profile);if(typeof checkSavedSession==='function')checkSavedSession();restoreCloudSession();sync();if(!unsubscribe)listen();

@@ -150,7 +150,7 @@ console.log('Pizza Arena redesigned screens, accessible actions, PNG assets and 
    return result;
   }
  };
- const ctx={F,window:{},db:{},user:{uid},profile,admins:false,syncTask:null,syncTaskUid:null,syncIssue:'',navigator:{onLine:true},note:x=>notes.push(x),
+ const ctx={F,prepareChampionships:async()=>false,championshipEntry:()=>{},window:{},db:{},user:{uid},profile,admins:false,syncTask:null,syncTaskUid:null,syncIssue:'',navigator:{onLine:true},note:x=>notes.push(x),
   qkey:()=> 'pending',getQueue:()=>queue,localStorage:{getItem:()=>JSON.stringify(queue),setItem:(_k,v)=>{queue=JSON.parse(v)}},
   day:()=>date,week:()=>wk,eventDay:()=>date,dailyEventId:(u,d,p,i)=>u+'_q_'+d+'_'+p+'_'+i,
   oldDailyEvent:async()=>false,recordLastSync:()=>refreshes++,markQuestion:()=>{},questionKey:(p,i)=>p+'_'+i,RESERVED:new Set(),

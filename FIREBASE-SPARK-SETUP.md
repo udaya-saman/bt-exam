@@ -272,3 +272,15 @@ The sync and rank-change PNGs now have distinct context-specific artwork. The up
 Confirmed defect: 4.7.14 skipped a locally retained receipt once its age exceeded 72 hours, even if the server had already accepted it. Sync now reads the immutable receipt first in that case, removes only confirmed results and never credits them twice. It also drains answers arriving during the final profile refresh and updates the open card's status automatically. Actual browser queue code is exercised against the real Firestore emulator. An actually unsaved answer older than 72 hours remains protected for admin review; the acceptance window and scoring rules are not changed.
 
 No additional rule changes are required if the complete v4.7.14 rules are already published. If the app still reports a scoring-setup error, verify those rules in Firebase Console; a GitHub deploy does not publish Firestore rules. The authorized key administrator can repair a detected missing key during Sync or use Manage > Check Saved Answers > Repair answer keys. Existing keys and pending answers are not deleted. Production access and the affected device are required to establish the exact cause of any remaining rejection.
+
+## Championship achievements on Firebase Spark
+
+Deploy the release rules from the repository root with a Firebase administrator account.
+
+```sh
+firebase deploy --only firestore:rules --project btexam-c1e63
+```
+
+The first signed-in session on the updated app starts championship tracking. The opening standings come from the public player leaderboard. A scoring transaction records any change to a player's championship standing in the same commit, including removal from the rankings. Older open clients may need to reload before their queued answers sync.
+
+Weekly titles use the last confirmed standings before Monday at 00:00 in Sri Lanka. Tied players share first place when the top score is positive. Later offline submissions still score under the ordinary scoring rules. They do not change a title after its week has closed. The all-time medal requires a continuous lead longer than 24 hours. The app reconstructs the player's record on reconnect, including periods spent offline. A score reset clears that player's earlier achievement progress. Tracking starts at activation because earlier standings were not permanently recorded.

@@ -33,6 +33,7 @@
    let savedProfile=profile;
    try{
      if(detailsChanged){
+       await input.prepareChampionships?.();
        savedProfile=await F.runTransaction(db,async tx=>{
          const userRef=F.doc(db,'users',user.uid);
          const publicRef=F.doc(db,'publicRanks',user.uid);
@@ -68,6 +69,7 @@
          tx.update(userRef,{username:target,usernameLower:targetLower,avatar,updatedAt:F.serverTimestamp()});
          if(rankSnapshot.exists()){
            if(current.outlet==='Other'||reserved?.has(targetLower)||admins){
+             input.championshipEntry?.(tx,user.uid,rankSnapshot.data(),null);
              tx.delete(publicRef);
            }else{
              tx.update(publicRef,{name:target,avatar,updatedAt:F.serverTimestamp()});

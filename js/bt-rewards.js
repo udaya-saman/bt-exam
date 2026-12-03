@@ -63,6 +63,55 @@
     }
     return best;
   }
+/* Replay confirmed leaderboard changes at their commit times. Calendar weeks
+   close at Monday 00:00 in Colombo. Ties follow the player leaderboard. */
+function championshipRecord(uid, baseline, changes, start, now, reset = 0) {
+  const day = 86400000, offset = 330 * 60000;
+  const result = { weeklyWins: 0, daylongReign: false };
+  if (!uid || !start || now < start || now <= reset) return result;
+  const standings = new Map(baseline);
+  const events = [...changes].sort((a, b) => a.at - b.at);
+  const monday = new Date(start + offset);
+  monday.setUTCHours(0, 0, 0, 0);
+  monday.setUTCDate(monday.getUTCDate() - (monday.getUTCDay() + 6) % 7);
+  let boundary = monday.getTime() - offset + 7 * day;
+  let since = null, i = 0;
+
+  function leads(score) {
+    const own = score(standings.get(uid));
+    if (!(own > 0)) return false;
+    for (const row of standings.values()) if (score(row) > own) return false;
+    return true;
+  }
+  function updateLeader(at) {
+    if (leads(row => row?.totalPoints || 0)) {
+      if (since === null) since = Math.max(at, reset);
+    } else since = null;
+  }
+  function advance(to) {
+    if (since !== null && to - since > day) result.daylongReign = true;
+    while (boundary <= to) {
+      const key = new Date(boundary - 7 * day + offset).toISOString().slice(0, 10);
+      if (boundary > reset && leads(row => row?.weeklyPoints?.[key] || 0)) result.weeklyWins++;
+      boundary += 7 * day;
+    }
+  }
+  updateLeader(start);
+  while (i < events.length && events[i].at <= now) {
+    const time = events[i].at;
+    advance(time);
+    do {
+      const change = events[i++];
+      if (change.next) standings.set(change.uid, change.next);
+      else standings.delete(change.uid);
+    } while (i < events.length && events[i].at === time);
+    updateLeader(time);
+  }
+  advance(now);
+  result.nextCheck=since!==null&&!result.daylongReign?Math.min(boundary,since+day+1):boundary;
+  return result;
+}
+
   function achievements(profile,today,weekKey,outletCrown=false){
     const p=profile||{},points=Math.max(0,Number(p.totalPoints||0)),correct=Math.max(0,Number(p.correctAnswers||0));
     const currentStreak=streak(p.dailyActivity||{},today);
@@ -87,7 +136,10 @@
       ['weekly-elite','🚀','Weekly Elite',3000,weeklyPoints],
       ['outlet-elite','🏁','Outlet Captain',40,outletAnswers],
       ['precision','🎯','Precision Club',1000,correct],
-      ...[10,25,50].map(n=>['correct-streak-'+n,'🎯',n+' Correct in a Row',n,Number(p.bestCorrectRun||0)])
+      ...[10,25,50].map(n=>['correct-streak-'+n,'🎯',n+' Correct in a Row',n,Number(p.bestCorrectRun||0)]),
+      ['season-champion','🏆','Season Champion',1,p.weeklyWins||0],
+      ['daylong-reign','⌛','Daylong Reign',1,p.daylongReign?1:0],
+      ['five-time-champion','👑','Five-Crown Legend',5,p.weeklyWins||0]
     ];
     return a.map(([id,icon,label,target,current])=>{
       const unlocked=current>=target;
@@ -140,5 +192,5 @@
     const start=shiftDay(iso,-weekday),end=shiftDay(start,6);
     return {start,end,daysRemaining:7-weekday};
   }
-  root.BTRewards={streakLaunch,deviceRun,recordConfirmedAnswer,bestCorrectRun,scopedCorrectRun,achievements,streak,level,season,shiftDay};
+  root.BTRewards={championshipRecord,streakLaunch,deviceRun,recordConfirmedAnswer,bestCorrectRun,scopedCorrectRun,achievements,streak,level,season,shiftDay};
 })(typeof window!=='undefined'?window:globalThis);

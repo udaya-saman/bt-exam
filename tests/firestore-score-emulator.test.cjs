@@ -154,7 +154,13 @@ async function run(){
   // The Firestore SDK checks plain-object prototypes. Execute in the same
   // JavaScript realm as the real SDK, exactly as the browser does.
   const source=app.slice(app.indexOf('const RULES_REQUIRED_MESSAGE='),app.indexOf('function open(title'))+'\n'+app.slice(app.indexOf('function questionKey('),app.indexOf('function onStart('))+'\n'+app.slice(app.indexOf('function legacyAliases('),app.indexOf('window.BTExamBridge='))+'\n'+app.slice(app.indexOf('async function requestSync(){'),app.indexOf('function ranked('));
-  const worker=new Function('ctx','let {F,db,user,profile,auth,active,admins,syncTask,syncTaskUid,syncIssue,navigator,day,week,qkey,getQueue,localStorage,recordLastSync,note,RESERVED,OFFLINE_SYNC_MESSAGE,console,window}=ctx;\n'+source+'\nreturn {sync,requestSync,get issue(){return syncIssue}};')(ctx);
+  const helpers=app.slice(app.indexOf('let championshipStart='),app.indexOf('function historyValue'));
+  function championshipHelpers(database){
+   return new Function('F','db','day','week','rand',helpers+';return {prepareChampionships,championshipEntry};')(
+    F,database,day,week,()=>require('crypto').randomBytes(16).toString('hex'));
+  }
+  Object.assign(ctx,championshipHelpers(db));
+  const worker=new Function('ctx','let {prepareChampionships,championshipEntry,F,db,user,profile,auth,active,admins,syncTask,syncTaskUid,syncIssue,navigator,day,week,qkey,getQueue,localStorage,recordLastSync,note,RESERVED,OFFLINE_SYNC_MESSAGE,console,window}=ctx;\n'+source+'\nreturn {sync,requestSync,get issue(){return syncIssue}};')(ctx);
   // Recreate the reported message on a client using the current SDK against a
   // server which does not yet accept daily scores or expose the setup check.
   const outdated=await initializeTestEnvironment({projectId:'demo-bt-exam',firestore:{rules:
@@ -203,8 +209,8 @@ async function run(){
   console.log('Answer-key seeding permitted only for Udaya.');
   const transferCode=app.slice(app.indexOf('function outletPointReset('),app.indexOf('function adminChangeOutlet('));
   const move=(database,from,to,zero)=>runTransaction(database,tx=>{
-   const transfer=new Function('F','db','OUTLETS','RESERVED','norm',transferCode+';return transferOutlet;')(
-    F,database,['Galle','Matara','Other'],new Set(['indika','udaya']),name=>name.toLowerCase());
+   const transfer=new Function('F','db','OUTLETS','RESERVED','norm','helpers','const {prepareChampionships,championshipEntry}=helpers;'+transferCode+';return transferOutlet;')(
+    F,database,['Galle','Matara','Other'],new Set(['indika','udaya']),name=>name.toLowerCase(),championshipHelpers(database));
    return transfer(tx,recoveryUid,from,to,zero);
   });
   const account=doc(udayaDb,'users',recoveryUid),rank=doc(udayaDb,'publicRanks',recoveryUid);
@@ -255,7 +261,7 @@ async function run(){
   const resetSource=app.slice(app.indexOf('async function resetScores('),app.indexOf('async function confirmUserRemoval'));
   const resetAs=async(db,uid)=>{
     const messages=[];
-    const reset=new Function('F','db','admins','confirm','note','manageUsers','errorMessage',resetSource+';return resetScores;')(F,db,true,()=>true,m=>messages.push(m),()=>{},e=>e.code);
+    const reset=new Function('F','db','admins','confirm','note','manageUsers','errorMessage','helpers','const {prepareChampionships,championshipEntry}=helpers;'+resetSource+';return resetScores;')(F,db,true,()=>true,m=>messages.push(m),()=>{},e=>e.code,championshipHelpers(db));
     await reset({uid,username:'Test account'});return messages[0];
   };
   assert.match(await resetAs(db,recoveryUid),/permission-denied/);
@@ -268,6 +274,14 @@ async function run(){
   }
   assert.equal((await getDoc(doc(udayaDb,'admins','test-udaya-private'))).data().enabled,true);
   await assert.rejects(()=>write('test-udaya-private','paper1',2,0,yesterday),/permission-denied|PERMISSION_DENIED/);
+  const histories=await getDocs(collection(udayaDb,'championDays'));
+  const history=histories.docs.find(d=>d.data().uid===recoveryUid);
+  assert.ok(history,'Committed score and eligibility history exists');
+  const entries=Object.values(history.data().events);
+  assert.ok(entries.some(e=>e.previous && e.next && e.next.total>e.previous.total));
+  assert.ok(entries.some(e=>e.previous && e.next===null));
+  assert.ok(entries.some(e=>e.previous===null && e.next));
+  await assert.rejects(()=>setDoc(doc(udayaDb,'championDays',history.id),{events:{}}),/permission-denied|PERMISSION_DENIED/);
   console.log('Administrator can reset players, self and another admin. Regular users cannot reset scores; old pending scores cannot return.');
 
  }finally{await env.cleanup();}
