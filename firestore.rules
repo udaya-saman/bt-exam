@@ -228,12 +228,44 @@ service cloud.firestore {
         || request.resource.data.bestRank <= resource.data.bestRank);
     allow delete: if admin();
   }
+  function championshipPath(){return /databases/$(database)/documents/championship/seasonHistory;}
+  function championDay(uid){let id=uid+'_'+slDate(request.time);return /databases/$(database)/documents/championDays/$(id);}
+  function standing(p){
+    let weeks=p.get('weeklyPoints',{});
+    return {'total':p.get('totalPoints',0),'weekly':weeks.get(slWeek(request.time),0),
+      'opening':weeks.get(slWeek(get(championshipPath()).data.at),0)};
+  }
+  function recorded(uid){
+    return !exists(championshipPath()) || getAfter(championDay(uid)).data.at==request.time;
+  }
+  match /championship/seasonHistory {
+    allow get: if logged();
+    allow create: if logged() && request.resource.data=={'at':request.time};
+  }
+  match /championDays/{id} {
+    allow read: if logged();
+    function append(old){
+      let d=request.resource.data;
+      let r=/databases/$(database)/documents/publicRanks/$(d.uid);
+      let e=d.events[d.last];
+      return (mine(d.uid)||admin()) && id==d.uid+'_'+slDate(request.time)
+        && d.keys().hasOnly(['uid','last','at','events']) && d.at==request.time
+        && d.last.matches('^[a-f0-9]{32}$') && !(d.last in old)
+        && d.events.diff(old).affectedKeys().hasOnly([d.last])
+        && e.keys().hasOnly(['at','previous','next']) && e.at==request.time
+        && e.previous==(exists(r)?standing(get(r).data):null)
+        && e.next==(existsAfter(r)?standing(getAfter(r).data):null)
+        && e.previous!=e.next;
+    }
+    allow create: if append({});
+    allow update: if append(resource.data.events);
+  }
   match /publicRanks/{uid} {
     allow read: if logged();
-    allow create: if allowedToPublish(uid, request.resource.data.name, request.resource.data.outlet)
+    allow create: if recorded(uid) && (allowedToPublish(uid, request.resource.data.name, request.resource.data.outlet)
       && publicFieldsOk(uid)
-      && publicIncrement(zeroRank(), uid) || (admin() && restorePublicRank(uid));
-    allow update: if (allowedToPublish(uid, request.resource.data.name, request.resource.data.outlet)
+      && publicIncrement(zeroRank(), uid) || (admin() && restorePublicRank(uid)));
+    allow update: if (request.resource.data.totalPoints==resource.data.totalPoints || recorded(uid)) && ((allowedToPublish(uid, request.resource.data.name, request.resource.data.outlet)
       && publicFieldsOk(uid)
       && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['outletAccuracy','weeklyAccuracy','lastEventId','totalPoints','weeklyPoints','monthlyPoints','outletPoints','outletWeeklyPoints','outletMonthlyPoints','outletAnswers','outletWeeklyAnswers','outletMonthlyAnswers','correctAnswers','dailyActivity','updatedAt','name','avatar'])
       && publicIncrement(resource.data, uid))
@@ -247,8 +279,8 @@ service cloud.firestore {
         && !admin())
       || (adminOutletChange(resource.data,request.resource.data)
         && request.resource.data.outlet == getAfter(userPath(uid)).data.outlet
-        && request.resource.data.outlet != 'Other');
-    allow delete: if admin() || (mine(uid) && (getAfter(userPath(uid)).data.usernameLower in ['indika','udaya'] || getAfter(userPath(uid)).data.outlet == 'Other'));
+        && request.resource.data.outlet != 'Other'));
+    allow delete: if (resource==null || recorded(uid)) && (admin() || (mine(uid) && (getAfter(userPath(uid)).data.usernameLower in ['indika','udaya'] || getAfter(userPath(uid)).data.outlet == 'Other')));
   }
   // Account-removal tombstones are admin-only writes. No browser account may
   // remove its own tombstone or delete an administrator.

@@ -109,7 +109,7 @@ vm.runInNewContext(practice,sandbox,{filename:'assessment-practice.js'});
   assert.equal(masks[index],q?.ans??-2,'Assessment mask at row '+(index+1));
  }
  const version=json('version.json').version;
- assert.equal(version,'4.7.37-arena');
+ assert.equal(version,'4.7.38-arena');
  assert(app.includes("const APP_VERSION='"+version+"'"));
  console.log('PASS: 97 source entries, 9 within-source duplicates and 2 existing-paper overlaps -> 76 graded practice cards and 10 bilingual Study entries; 86 preserved answer records; 214 original ranked questions unchanged.');
 })().catch(error=>{console.error(error);process.exitCode=1;});

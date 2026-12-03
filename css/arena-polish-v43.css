@@ -992,14 +992,24 @@ body #paper-select{
 body #paper-select #all-question-papers .questions-paper.questions-qa-card{border-inline-start-color:#168447!important}
 body #paper-select .questions-library,body #study-select .pa-study{padding-bottom:calc(32px + env(safe-area-inset-bottom,0px))!important}
 body :is(#questions-answers,#quiz,#assessment-practice,#review){
-  --qa-chalk:linear-gradient(#fffaf5e0,#fffaf5e0),url("../images/arena/chalk-food-v45.png?v=4.7.35") repeat 0 0/320px 320px;
-  background:var(--qa-chalk)!important;
+  --qa-chalk:linear-gradient(rgb(36 39 39 / 85%),rgb(36 39 39 / 85%)),url("../images/arena/chalk-food-v45.png?v=4.7.35") repeat 0 0/320px 320px;
+  background:var(--qa-chalk)!important; background-color:#242727!important;
 }
 #questions-answers{height:100dvh;overflow-y:auto;overscroll-behavior:contain}
 .qa-reader{width:min(100%,900px);margin-inline:auto;padding:calc(88px + env(safe-area-inset-top,0px)) clamp(12px,3vw,24px) calc(32px + env(safe-area-inset-bottom,0px))}
 #qa-reader-content .pa-study-language{display:flex;justify-content:flex-end;margin:12px 0}
 #qa-reader-content .pa-study-qa{padding-bottom:0}
-#qa-reader-content .pa-study-qa details{background:var(--qa-chalk);color:#262323}
+#qa-reader-content .pa-study-qa details{background:#fffdfa;color:#242727}
+#qa-reader-content .pa-revision-title,#qa-reader-content .pa-study-copy{color:#fffdfa}
+#qa-reader-content .pa-study-language button,
+body :is(#quiz,#assessment-practice) .q-header-row .translate-btn{color:#fffdfa!important;border-color:#c4cfc6!important}
+body :is(#quiz,#assessment-practice) .q-text{color:#fffdfa;background:#262929;border-radius:12px;padding:14px 16px}
+body :is(#quiz,#assessment-practice) .timer-val.ok{color:#a1eabc}
+body :is(#quiz,#assessment-practice) .timer-val.warn{color:#ffd282}
+body :is(#quiz,#assessment-practice) .timer-val.crit{color:#ffadac}
+body #assessment-practice .aq-instruction{color:#f4f2ec}
+body :is(#quiz,#assessment-practice) .opt-btn:not(.correct):not(.wrong):not(.aq-selected){background:var(--card-bg)}
+
 body #bt-spark-root.arena-profile-mode .arena-player-controls button.arena-gold-board{font-size:clamp(18px,3.84vw,21.6px)!important}
 body #bt-spark-root.arena-profile-mode .arena-gold-board .arena-board-trophy{width:33.6px!important;height:33.6px!important;flex-basis:33.6px!important}
 
@@ -1007,3 +1017,8 @@ body:has(#questions-answers.active) #bt-spark-dock{display:none!important}
 body #home .home-footer{padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
 body #results{padding-bottom:max(24px,env(safe-area-inset-bottom,0px))}
 #bt-spark-root .panel{scroll-padding-bottom:24px}
+body :is(#quiz,#assessment-practice) .opt-btn.correct{background:#e6f3e9;border-color:#207149}
+body :is(#quiz,#assessment-practice) .opt-btn.wrong{background:#fbe8e8;border-color:#ab3541}
+body :is(#quiz,#assessment-practice) .opt-btn.correct .opt-text{color:#175735;filter:none}
+body :is(#quiz,#assessment-practice) .opt-btn.wrong .opt-text{color:#842332}
+body :is(#quiz,#assessment-practice) .opt-btn:disabled{opacity:1}

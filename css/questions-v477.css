@@ -288,3 +288,10 @@ body #paper-select #all-question-papers .questions-paper{
 #paper-select #all-question-papers .questions-paper-footer{padding:0;margin:0;border:0}
 #paper-select #all-question-papers .questions-paper-difficulty{padding:5px 8px;background:#f7f0e9;border-radius:12px}
 @media(min-width:681px) and (max-width:920px){body #paper-select #all-question-papers .questions-paper{grid-template-columns:1fr}.questions-paper-footer{justify-self:start}}
+
+/* Reference material shares the paper layout with a green reading edge. */
+body #paper-select #all-question-papers .questions-paper.questions-qa-card{
+ grid-template-columns:1fr;border-inline-start:4px solid #168447!important;background:#fffdfa!important;text-align:start;
+}
+#paper-select #all-question-papers .questions-qa-card .pc-title{color:#20352b!important}
+#paper-select #all-question-papers .questions-qa-card .pc-desc{color:#44544b!important}
