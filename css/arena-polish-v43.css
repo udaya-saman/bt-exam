@@ -1003,12 +1003,15 @@ body :is(#questions-answers,#quiz,#assessment-practice,#review){
 #qa-reader-content .pa-revision-title,#qa-reader-content .pa-study-copy{color:#fffdfa}
 #qa-reader-content .pa-study-language button,
 body :is(#quiz,#assessment-practice) .q-header-row .translate-btn{color:#fffdfa!important;border-color:#c4cfc6!important}
-body :is(#quiz,#assessment-practice) .q-text{color:#fffdfa;background:#262929;border-radius:12px;padding:14px 16px}
+body :is(#quiz,#assessment-practice){--question-surface:#262929;--bottom-fade:linear-gradient(to top,var(--question-surface) 75%,transparent)}
+body :is(#quiz,#assessment-practice) .q-text{color:#fffdfa;background:var(--question-surface);border-radius:12px;padding:14px 16px}
 body :is(#quiz,#assessment-practice) .timer-val.ok{color:#a1eabc}
 body :is(#quiz,#assessment-practice) .timer-val.warn{color:#ffd282}
 body :is(#quiz,#assessment-practice) .timer-val.crit{color:#ffadac}
 body #assessment-practice .aq-instruction{color:#f4f2ec}
-body :is(#quiz,#assessment-practice) .opt-btn:not(.correct):not(.wrong):not(.aq-selected){background:var(--card-bg)}
+body :is(#quiz,#assessment-practice) :is(.opt-btn,.result-card,.rc-si,.home-btn,.reset-btn){background-color:var(--question-surface)}
+body :is(#quiz,#assessment-practice) :is(.opt-text,.rc-eng,.rc-si,.home-btn,.reset-btn,.rc-title:not(.correct-t,.wrong-t,.timeout-t)){color:#fffdfa}
+body :is(#quiz,#assessment-practice) .aq-note{color:#c9cece}
 
 body #bt-spark-root.arena-profile-mode .arena-player-controls button.arena-gold-board{font-size:clamp(18px,3.84vw,21.6px)!important}
 body #bt-spark-root.arena-profile-mode .arena-gold-board .arena-board-trophy{width:33.6px!important;height:33.6px!important;flex-basis:33.6px!important}
@@ -1017,8 +1020,9 @@ body:has(#questions-answers.active) #bt-spark-dock{display:none!important}
 body #home .home-footer{padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
 body #results{padding-bottom:max(24px,env(safe-area-inset-bottom,0px))}
 #bt-spark-root .panel{scroll-padding-bottom:24px}
-body :is(#quiz,#assessment-practice) .opt-btn.correct{background:#e6f3e9;border-color:#207149}
-body :is(#quiz,#assessment-practice) .opt-btn.wrong{background:#fbe8e8;border-color:#ab3541}
-body :is(#quiz,#assessment-practice) .opt-btn.correct .opt-text{color:#175735;filter:none}
-body :is(#quiz,#assessment-practice) .opt-btn.wrong .opt-text{color:#842332}
+body :is(#quiz,#assessment-practice) .opt-btn.correct{border-color:#207149}
+body :is(#quiz,#assessment-practice) .opt-btn.wrong{border-color:#ab3541}
+body :is(#quiz,#assessment-practice) :is(.opt-btn.correct .opt-text,.correct-t){color:#a1eabc;filter:none}
+body :is(#quiz,#assessment-practice) :is(.opt-btn.wrong .opt-text,.wrong-t){color:#ffadac}
+body :is(#quiz,#assessment-practice) .timeout-t{color:#ffd282}
 body :is(#quiz,#assessment-practice) .opt-btn:disabled{opacity:1}
