@@ -280,9 +280,9 @@ button { outline: none; border: none; font-family: inherit; }
 <link rel="stylesheet" href="./css/pizza-arena-v40.css?v=4.0.1">
 <link rel="stylesheet" href="./css/player-card-v42.css?v=4.2.0">
 <link rel="stylesheet" href="./study/lesson-player.css?v=4.7.31">
-<link rel="stylesheet" href="./css/arena-polish-v43.css?v=4.7.36">
+<link rel="stylesheet" href="./css/arena-polish-v43.css?v=4.7.37">
 <link rel="stylesheet" href="./css/assessment-practice.css?v=4.7.10">
-<link rel="stylesheet" href="./css/questions-v477.css?v=4.7.30">
+<link rel="stylesheet" href="./css/questions-v477.css?v=4.7.37">
 <link rel="stylesheet" href="./css/press-feedback-v477.css?v=4.7.16">
 </head>
 <body>
@@ -447,8 +447,23 @@ button { outline: none; border: none; font-family: inherit; }
             <span class="questions-paper-difficulty"><span class="questions-difficulty-dot" aria-hidden="true"></span>Mixed formats</span>
           </span>
         </button>
+        <button type="button" class="paper-card questions-paper questions-qa-card" onclick="showScreen('questions-answers')" aria-label="Questions and answers">
+          <span class="questions-paper-content">
+            <strong class="pc-title">Questions and answers</strong>
+            <span class="pc-desc">Review the questions and their suggested answers in English or Sinhala.</span>
+          </span>
+        </button>
       </div>
     </section>
+  </main>
+</div>
+<div id="questions-answers" class="screen">
+  <main class="qa-reader">
+    <nav class="questions-library-nav">
+      <button type="button" class="questions-library-back" onclick="openQuestions()" aria-label="Back to Questions">← Questions</button>
+      <span class="questions-nav-brand"><img src="./images/arena/leaderboard-trophy.png" width="30" height="30" alt="">PIZZA ARENA</span>
+    </nav>
+    <div id="qa-reader-content"></div>
   </main>
 </div>
 <!-- Bilingual assessment practice; suggested answers are not credited to rank. -->
@@ -1477,6 +1492,7 @@ function showScreen(id) {
   window.ArenaNav?.visit('screen:'+id,()=>{window.BTExamUI?.dismissForNavigation?.();if(document.getElementById('quiz').classList.contains('active')&&id!=='quiz')clearTimer();showScreen(id);});
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.getElementById(id).classList.add('active');
+  if(id==='questions-answers')window.PizzaStudyLessons.openQuestionsAndAnswers();
   window.scrollTo(0, 0);
   checkSavedSession();
   window.BTAssessmentPractice?.onScreenChange?.(id);
@@ -1887,7 +1903,7 @@ function confirmModal() {
 <script type="module" src="./js/bt-spark.js" onerror="showStartupRetry()"></script>
 <script defer src="./js/pizza-reference.js?v=4.7.18"></script>
 <script defer src="./study/lesson-art.js?v=4.7.17"></script>
-<script defer src="./study/lesson-player.js?v=4.7.36"></script>
+<script defer src="./study/lesson-player.js?v=4.7.37"></script>
 <script defer src="./js/assessment-practice.js?v=4.7.36"></script>
 <script defer src="./js/press-feedback-v477.js?v=4.7.7"></script>
 </body>

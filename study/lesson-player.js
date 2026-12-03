@@ -164,13 +164,11 @@
    current=null;const root=userSelection();if(!root)return;
    navBar(root);titleCard(root);metric(root);controls(root);
    listNode=make('div','pa-study-library');root.append(listNode);renderCards();
-   const review=make('button','pa-study-qa-link','Questions and answers');
-   review.type='button';review.onclick=studyQuestions;root.append(review);
 
  }
- async function studyQuestions(){
-   global.ArenaNav?.visit('study:questions-and-answers',studyQuestions);
-   const root=userSelection();navBar(root,'library');
+ async function openQuestionsAndAnswers(){
+   const root=$('qa-reader-content');root.replaceChildren();
+   $('questions-answers').scrollTop=0;
    const title=make('h1','pa-revision-title','Questions and answers');
    const list=make('section','pa-study-qa');
    list.append(make('p','pa-study-copy','Loading questions…'));root.append(title,list);
@@ -199,7 +197,7 @@
      list.before(language);render(false);
    }catch{
      list.replaceChildren(make('p','pa-study-copy','Could not load questions and answers.'));
-     const retry=make('button','pa-study-qa-link','Try again');retry.onclick=studyQuestions;list.append(retry);
+     const retry=make('button','pa-study-qa-link','Try again');retry.onclick=openQuestionsAndAnswers;list.append(retry);
    }
  }
  const illustratedSteps={
@@ -514,5 +512,5 @@
    try{await load();if($('study-select')?.classList.contains('active'))library();}
    catch(err){const node=userSelection();navBar(node);emptyState(node,'The saved lesson files could not be loaded.');console.error('Study data:',err);}
  }
- global.PizzaStudyLessons={open,openLesson,getLessonCount:()=>lessons.length};
+ global.PizzaStudyLessons={open,openLesson,openQuestionsAndAnswers,getLessonCount:()=>lessons.length};
 })(window);

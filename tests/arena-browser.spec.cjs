@@ -68,9 +68,9 @@ for(const width of widths){
   await expect(page.locator('#paper-select .questions-quick-stats')).toHaveCount(0);
   await expect(page.locator('#paper-select .pa-assessment-entry')).toHaveCount(0);
   await expect(page.locator('#paper-select .questions-assessment-paper')).toHaveCount(1);
-  await expect(page.locator('#paper-select.active .paper-card')).toHaveCount(6);
-  await expect(page.locator('#paper-select .questions-paper')).toHaveCount(6);
-  const ids=await page.locator('#paper-select .questions-paper').evaluateAll(cards=>cards.map(card=>card.dataset.paper));
+  await expect(page.locator('#paper-select.active .paper-card')).toHaveCount(7);
+  await expect(page.locator('#paper-select .questions-paper')).toHaveCount(7);
+  const ids=await page.locator('#paper-select [data-paper]').evaluateAll(cards=>cards.map(card=>card.dataset.paper));
   expect(ids).toEqual(['past2024','questions','paper1','paper2','paper3','assessment-practice']);
   await expect(page.locator('#paper-select .questions-paper-count, #paper-select .questions-paper-icon, #paper-select .questions-paper-action')).toHaveCount(0);
   await expect.poll(()=>page.locator('#paper-select .questions-hero-mascot').evaluate(img=>img.complete&&img.naturalWidth>0)).toBe(true);
@@ -858,20 +858,23 @@ test('Answer feedback crosses the original top-right border and its points toast
  }
 });
 
-test('Study lists all ten review-only questions with their original bilingual answers',async({page})=>{
+test('The final Questions card lists all ten review-only questions with their original bilingual answers',async({page})=>{
  await page.goto('http://127.0.0.1:8765/index.html');
  await page.evaluate(()=>{document.getElementById('bt-spark-root').hidden=true;openQuestions();});
  const bg=await page.locator('#paper-select').evaluate(el=>getComputedStyle(el).backgroundImage);
  expect(bg).toContain('chalk-food-v45.png');expect(bg).toContain('0.75');
- await page.evaluate(()=>openStudy());
+ await page.evaluate(()=>openStudy());await page.locator('.pa-study-card').first().waitFor();
+ await expect(page.locator('#study-app .pa-study-qa-link')).toHaveCount(0);
+ await page.evaluate(()=>openQuestions());
  const link=page.getByRole('button',{name:'Questions and answers',exact:true});
  await expect(link).toBeVisible();expect(await link.evaluate(el=>el===el.parentElement.lastElementChild)).toBe(true);
+ await expect(link).toHaveCSS('border-left-color','rgb(22, 132, 71)');
  await link.click();
  const rows=page.locator('.pa-study-qa details');
  await expect(rows).toHaveCount(10);
  const records=await page.evaluate(()=>BTAssessmentPractice.getStudyQuestions());
  for(const si of [false,true]){
-  if(si)await page.locator('#study-app .translate-btn').click();
+  if(si)await page.locator('#qa-reader-content .translate-btn').click();
   for(const [i,q] of records.entries()){
    const row=rows.nth(i);await expect(row.locator('summary')).toHaveText(si?q.siQ:q.q);
    await row.evaluate(el=>el.open=true);
@@ -879,6 +882,6 @@ test('Study lists all ten review-only questions with their original bilingual an
    expect(await row.locator('li').allTextContents()).toEqual(si?q.siOpts:q.opts);
   }
  }
- await page.getByRole('button',{name:'All lessons',exact:true}).click();
+ await page.getByRole('button',{name:'Back to Questions',exact:true}).click();
  await link.click();await expect(page.locator('.pa-study-qa')).toHaveAttribute('lang','en');
 });
