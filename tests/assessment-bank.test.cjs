@@ -58,8 +58,8 @@ assert.ok(!html.includes('id="assessment-library"')&&!html.includes('BTAssessmen
 assert.ok(html.includes('id="assessment-practice"')&&html.includes('id="assessment-practice-root"'));
 assert.ok(html.includes('window.BTAssessmentPractice?.open()'),'Bilingual practice accessible in Questions');
 assert.ok(html.includes('css/assessment-practice.css?v=4.7.10'));
-assert.ok(html.includes('js/assessment-practice.js?v=4.7.32'));
-for(const file of ['js/assessment-practice.js?v=4.7.32','css/assessment-practice.css?v=4.7.10',
+assert.ok(html.includes('js/assessment-practice.js?v=4.7.36'));
+for(const file of ['js/assessment-practice.js?v=4.7.36','css/assessment-practice.css?v=4.7.10',
  ...[1,2,3,4].map(n=>'assessments/si-part-'+n+'.json'),'assessments/proposed-answers.json']){
  assert(sw.includes(file),'Offline pre-cache includes '+file);
 }
@@ -84,8 +84,16 @@ vm.runInNewContext(practice,sandbox,{filename:'assessment-practice.js'});
 (async()=>{
  const practiceApi=sandbox.window.BTAssessmentPractice;
  const loaded=JSON.parse(JSON.stringify(await practiceApi.load()));
- assert.equal(loaded.length,86);
- assert.equal(loaded.filter(x=>!x.opts.length).length,9);
+ assert.equal(loaded.length,76);
+ assert(loaded.every(x=>x.opts.length&&x.answer.correct.length));
+ const study=JSON.parse(JSON.stringify(await practiceApi.getStudyQuestions()));
+ assert.equal(study.length,10);
+ assert.equal(new Set([...loaded,...study].map(x=>x.row)).size,86);
+ for(const x of study){
+  assert.equal(x.q,byId.get(x.row).q.q);
+  assert.deepEqual(x.answer,proposals.answers[x.row]);
+  assert.equal(x.siQ,translations.find(t=>t[0]===x.row)[1]);
+ }
  assert(loaded.some(x=>x.row===1&&x.sources.includes('las-2025')),'Deduplicated RIIT answer cites both relevant source assessments');
  assert(!loaded.some(x=>x.row===21||x.row===63),'Already graded questions not repeated');
  assert(loaded.some(x=>x.row===97&&x.q.includes('attrition')),'Final question included');
@@ -101,7 +109,7 @@ vm.runInNewContext(practice,sandbox,{filename:'assessment-practice.js'});
   assert.equal(masks[index],q?.ans??-2,'Assessment mask at row '+(index+1));
  }
  const version=json('version.json').version;
- assert.equal(version,'4.7.35-arena');
+ assert.equal(version,'4.7.36-arena');
  assert(app.includes("const APP_VERSION='"+version+"'"));
- console.log('PASS: 97 source entries, 9 within-source duplicates and 2 existing-paper overlaps -> 86 bilingual practice cards; 86 provisional answer keys; 214 original ranked questions unchanged.');
+ console.log('PASS: 97 source entries, 9 within-source duplicates and 2 existing-paper overlaps -> 76 graded practice cards and 10 bilingual Study entries; 86 preserved answer records; 214 original ranked questions unchanged.');
 })().catch(error=>{console.error(error);process.exitCode=1;});
