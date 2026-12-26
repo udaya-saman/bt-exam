@@ -407,7 +407,7 @@ test('Leaderboard keeps podium and equal-width actions fixed while #4+ rows scro
   await page.evaluate(()=>{
    const root=document.getElementById('bt-spark-root');
    root.hidden=false;root.className='arena-board-mode arena-leaderboard-layout';
-   root.innerHTML='<div class="panel"><h2>🏆 LEADERBOARD</h2><div id="bt-spark-content"><div class="pg-nav"><button>THIS WEEK</button><button>ALL TIME</button><button>OUTLETS</button></div><div class="pg-podium">'+[1,2,3].map(i=>'<div class="pg-podium-item arena-player-podium arena-rank-'+i+'">'+(i===1?'<span class="arena-podium-shine"></span>':'')+'<span class="arena-podium-medal">'+i+'</span><img src="./images/default-avatar.png" alt=""><strong>'+(i===1?'Sandamini Dilrukshi Jayasinghe':'Player '+i)+'</strong><small>100 PTS</small></div>').join('')+'</div><div class="pg-section">PLAYER STANDINGS</div><input type="text" class="pg-board-search" aria-label="Search username or outlet"><div class="pg-standings-scroll">'+Array.from({length:30},(_,i)=>'<div class="pg-leader-card arena-player-standing"><span class="pg-place">'+(i+4)+'</span><img class="pg-avatar" src="./images/default-avatar.png"><div class="pg-person"><strong>Player '+(i+4)+'</strong><small>Matara</small></div><span class="pg-score">20 PTS</span></div>').join('')+'</div><div class="pg-board-footer"><button class="pg-btn-green">👤 MY PROFILE</button><button class="pg-btn-red">CLOSE</button></div></div></div>';
+   root.innerHTML='<div class="panel"><h2>🏆 LEADERBOARD</h2><div id="bt-spark-content"><div class="pg-nav"><button>THIS WEEK</button><button>ALL TIME</button><button>OUTLETS</button></div><div class="pg-podium">'+[1,2,3].map(i=>'<div class="pg-podium-item arena-player-podium arena-rank-'+i+'">'+(i===1?'<span class="arena-podium-shine"></span>':'')+'<span class="arena-podium-medal">'+i+'</span><img src="./images/default-avatar.png" alt=""><strong>'+(i===1?'Sandamini Dilrukshi Jayasinghe':'Player '+i)+'</strong><small>100 PTS</small></div>').join('')+'</div><div class="pg-section">PLAYER STANDINGS</div><div class="pg-standings-scroll">'+Array.from({length:30},(_,i)=>'<div class="pg-leader-card arena-player-standing"><span class="pg-place">'+(i+4)+'</span><img class="pg-avatar" src="./images/default-avatar.png"><div class="pg-person"><strong>Player '+(i+4)+'</strong><small>Matara</small></div><span class="pg-score">20 PTS</span></div>').join('')+'</div><div class="pg-board-footer"><button class="pg-btn-green">👤 MY PROFILE</button><button class="pg-btn-red">CLOSE</button></div></div></div>';
   });
   await expect(page.locator('.pg-standings-scroll .pg-leader-card')).toHaveCount(30);
   const before=await page.evaluate(()=>{
@@ -416,7 +416,7 @@ test('Leaderboard keeps podium and equal-width actions fixed while #4+ rows scro
    const rows=document.querySelector('.pg-standings-scroll');
    const podium=document.querySelector('.pg-podium');
    const rect=x=>x.getBoundingClientRect().toJSON();
-   return {footer:rect(footer),podium:rect(podium),rows:rect(rows),search:rect(document.querySelector('.pg-board-search')),
+   return {footer:rect(footer),podium:rect(podium),rows:rect(rows),
     panelOverflow:getComputedStyle(panel).overflowY,
     scrollOverflow:getComputedStyle(rows).overflowY,
     maxScroll:rows.scrollHeight-rows.clientHeight,
@@ -463,14 +463,11 @@ test('Leaderboard keeps podium and equal-width actions fixed while #4+ rows scro
   const after=await page.evaluate(()=>({
    scrollTop:document.querySelector('.pg-standings-scroll').scrollTop,
    footerTop:document.querySelector('.pg-board-footer').getBoundingClientRect().top,
-   searchTop:document.querySelector('.pg-board-search').getBoundingClientRect().top,
    podiumTop:document.querySelector('.pg-podium').getBoundingClientRect().top
   }));
   expect(after.scrollTop).toBeGreaterThan(0);
   expect(Math.abs(after.footerTop-before.footer.top)).toBeLessThan(1);
   expect(Math.abs(after.podiumTop-before.podium.top)).toBeLessThan(1);
-  expect(Math.abs(after.searchTop-before.search.top)).toBeLessThan(1);
-  expect(before.search.bottom).toBeLessThanOrEqual(before.rows.top+1);
  }
 });
 
@@ -625,12 +622,11 @@ test('Player card contact is round and gold at the bottom and absent from standi
   for(const item of sizes){expect(item.cx).toBeLessThan(2);expect(item.cy).toBeLessThan(2);expect(item.avatar).toBeGreaterThan(42);}
   expect(sizes[0].avatar).toBeGreaterThan(sizes[1].avatar);expect(sizes[1].avatar).toBe(sizes[2].avatar);
   await page.getByRole('button',{name:'ALL TIME',exact:true}).click();
-  const filter=page.getByPlaceholder('Search username or outlet');await filter.fill('Player 14');
-  await list.locator('.pg-leader-card').first().click();
+  await expect(page.locator("#bt-spark-content input")).toHaveCount(0);
+  await list.locator('.pg-leader-card').filter({hasText:"Player 14"}).click();
   await page.getByRole('button',{name:'Back to leaderboard'}).click();
-  await expect(filter).toHaveValue('Player 14');await expect(list.locator('.pg-leader-card')).toHaveCount(1);
+  await expect(list.locator(".pg-leader-card")).toHaveCount(17);
   await expect(page.getByRole('button',{name:'ALL TIME',exact:true})).not.toHaveClass(/alt/);
-  await filter.fill('');
   await list.evaluate(el=>el.scrollTop=el.scrollHeight);await expect(page.locator('.arena-contact-trigger')).toHaveCount(0);
   await page.getByRole('button',{name:/MY PROFILE/}).click();
   const profile=page.locator('#bt-spark-root.arena-profile-mode');await expect(profile).toBeVisible();
@@ -684,8 +680,8 @@ test('Outlet crown uses the selected period, a square medal, and the complete le
    expect(await copy.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
    await expect(tile.locator('span')).toHaveCSS('animation-name','crownMedalPulse');
   }
-  const search=page.getByRole('textbox',{name:'Search outlet'});await search.fill('Tangalle');await expect(crown).toBeHidden();await expect(rows).toHaveCount(1);
-  await search.fill('');await crown.click();await expect(page.getByText('OUTLET DETAILS',{exact:true})).toBeVisible();
+  await expect(page.locator("#bt-spark-content input")).toHaveCount(0);
+  await crown.click();await expect(page.getByText('OUTLET DETAILS',{exact:true})).toBeVisible();
   const stats=page.locator('.arena-detail-stats');
   expect(await stats.locator('small').allTextContents()).toEqual(['Rank','Average accuracy','Total points','Average points','Active players','Outlet Hero']);
   await expect(stats.locator('strong').last()).toHaveText('P1');

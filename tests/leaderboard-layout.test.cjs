@@ -30,10 +30,10 @@ let box,profileOpened=0,closed=0;
 const records=Array.from({length:25},(_,i)=>({name:'Player '+(i+1),outlet:'Matara',uid:'u'+(i+1),score:500-i,totalPoints:(500-i)*3,lifetimePoints:500-i,rank:i+1,people:3,correctAnswers:7,totalAnswers:8}));
 const ctx={root,document:{createElement:el,createTextNode:x=>x},window:{},period:'weekly',outletView:false,
  showAllPlayers:false,profile:{outlet:'Matara'},user:{uid:'u25'},admins:false,boardOpen:false,unsubscribe:()=>{},
- ranked:()=>records,norm:x=>String(x||'').trim().toLowerCase(),rankEligible:()=>false,listen:()=>{},attachPlayerDetails:()=>{},day:()=>'',week:()=>'',close:()=>closed++,
+ ranked:()=>records,rankEligible:()=>false,listen:()=>{},attachPlayerDetails:()=>{},day:()=>'',week:()=>'',close:()=>closed++,
  show:()=>profileOpened++,open:()=>{box=el();return box},
  btn:(title,action)=>{const b=el('button');b.textContent=title;b.click=action;return b;}};
-root.querySelector=s=>s==='.panel>p'?{remove(){}}:s==='.pg-standings-scroll'||s==='.pg-board-search'?box?.children.find(x=>x.className===s.slice(1)):null;
+root.querySelector=s=>s==='.panel>p'?{remove(){}}:s==='.pg-standings-scroll'?box?.children.find(x=>x.className===s.slice(1)):null;
 vm.createContext(ctx);vm.runInContext(src+'\nboard();',ctx);
 const find=n=>box.children.find(x=>x.className===n);
 const rows=()=>find('pg-standings-scroll').children.filter(x=>x.className.startsWith('pg-leader-card'));
@@ -52,23 +52,16 @@ find('pg-standings-scroll').children.find(x=>x.tag==='button').click();
 assert.equal(rows().length,22);
 assert.equal(rows()[0].children[0].textContent,'4');
 assert.equal(rows().at(-1).children[0].textContent,'25');
-const search=find('pg-board-search');
-search.value='Player 1';search.input();
-assert.equal(find('pg-podium').hidden,true);
-assert.equal(rows()[0].children[0].textContent,'1');
-assert.equal(rows().length,11);
+assert.ok(!box.children.some(x=>x.tag==='input'));
 vm.runInContext('board(true);',ctx);
-assert.equal(find('pg-board-search').value,'Player 1');
-assert.equal(rows().length,11);
-find('pg-board-search').value='no such player';find('pg-board-search').input();
-assert.equal(rows().length,0);
-find('pg-board-search').value='';find('pg-board-search').input();
-assert.equal(find('pg-podium').hidden,false);
+assert.equal(rows().length,22);
+assert.equal(find('pg-podium').children.length,3);
 assert.equal(rows()[0].children[0].textContent,'4');
 assert.match(css,/\.pg-users-footer\{[^}]*grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
 assert.match(css,/\.pg-users-scroll\{[^}]*overflow-y:auto/);
 assert.match(app,/footer\.append\(btn\('Back',adminPanel,true\),create,btn\('Close',close,true\)\)/);
 vm.runInContext('outletView=true;board();',ctx);
+assert.ok(!box.children.some(x=>x.tag==='input'));
 assert.equal(rows()[0].children[0].textContent,'1');assert.equal(rows().length,records.length);
 assert.equal(find('pg-board-footer').children.length,2);
 assert(!find('pg-private'));assert.equal(find('arena-outlet-winner').children[1].children[0].textContent,'👑 Crown Leader');
@@ -85,7 +78,6 @@ ctx.ranked=()=>records;
 for(const rank of [1,2,3,4]){
  ctx.user={uid:'u'+rank};vm.runInContext('outletView=false;board();',ctx);
  for(const cell of find('pg-podium').children)assert(!cell.classList.contains('pg-you'));
- const search=find('pg-board-search');search.value='Player '+rank;search.input();
  const mine=rows()[0];assert.equal(mine.classList.contains('pg-you'),rank>3);
  assert.equal(mine.children[2].children[0].textContent.endsWith(' · YOU'),rank>3);
 }
